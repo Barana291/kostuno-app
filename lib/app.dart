@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:kostencheck/features/home/home_page.dart';
+import 'package:kostencheck/features/navigation/main_navigation_page.dart';
 
 class KostenCheckApp extends StatelessWidget {
   const KostenCheckApp({super.key});
@@ -16,7 +16,7 @@ class KostenCheckApp extends StatelessWidget {
           border: OutlineInputBorder(),
         ),
       ),
-      home: const HomePage(),
+      home: const MainNavigationPage(),
     );
   }
 }

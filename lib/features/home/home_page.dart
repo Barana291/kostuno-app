@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:kostencheck/features/electricity_cost/electricity_cost_page.dart';
 import 'package:kostencheck/features/fuel_cost/fuel_cost_page.dart';
-import 'package:kostencheck/features/history/calculation_history_page.dart';
-import 'package:kostencheck/features/settings/settings_page.dart'
-    as app_settings;
 import 'package:kostencheck/features/subscription_cost/subscription_cost_page.dart';
 
 class HomePage extends StatelessWidget {
@@ -12,33 +9,7 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('KostenCheck'),
-        actions: [
-          IconButton(
-            tooltip: 'Berechnungsverlauf',
-            icon: const Icon(Icons.history),
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const CalculationHistoryPage(),
-                ),
-              );
-            },
-          ),
-          IconButton(
-            tooltip: 'Einstellungen',
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const app_settings.SettingsPage(),
-                ),
-              );
-            },
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('KostenCheck')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(20),
