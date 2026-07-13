@@ -1,0 +1,75 @@
+import 'dart:convert';
+
+import 'package:kostencheck/features/history/calculation_history_item.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class CalculationHistoryStorage {
+  static const String _storageKey = 'calculation_history_v1';
+  static const int _maximumItems = 50;
+
+  final SharedPreferencesAsync _preferences = SharedPreferencesAsync();
+
+  Future<List<CalculationHistoryItem>> load() async {
+    final encodedHistory = await _preferences.getString(_storageKey);
+
+    if (encodedHistory == null || encodedHistory.isEmpty) {
+      return [];
+    }
+
+    try {
+      final decodedData = jsonDecode(encodedHistory);
+
+      if (decodedData is! List) {
+        return [];
+      }
+
+      final items = decodedData
+          .whereType<Map>()
+          .map(
+            (item) => CalculationHistoryItem.fromJson(
+              Map<String, dynamic>.from(item),
+            ),
+          )
+          .where((item) => item.id.isNotEmpty)
+          .toList();
+
+      items.sort(
+        (first, second) => second.createdAt.compareTo(first.createdAt),
+      );
+
+      return items;
+    } on FormatException {
+      return [];
+    }
+  }
+
+  Future<void> add(CalculationHistoryItem item) async {
+    final items = await load();
+
+    items.insert(0, item);
+
+    final limitedItems = items.take(_maximumItems).toList();
+
+    await _save(limitedItems);
+  }
+
+  Future<void> remove(String id) async {
+    final items = await load();
+
+    items.removeWhere((item) => item.id == id);
+
+    await _save(items);
+  }
+
+  Future<void> clear() async {
+    await _preferences.remove(_storageKey);
+  }
+
+  Future<void> _save(Iterable<CalculationHistoryItem> items) async {
+    final encodedHistory = jsonEncode(
+      items.map((item) => item.toJson()).toList(),
+    );
+
+    await _preferences.setString(_storageKey, encodedHistory);
+  }
+}
