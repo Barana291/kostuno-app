@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:kostencheck/core/theme/app_spacing.dart';
+import 'package:kostencheck/core/widgets/app_icon_badge.dart';
+import 'package:kostencheck/core/widgets/app_page_header.dart';
 import 'package:kostencheck/features/history/calculation_history_storage.dart';
 import 'package:kostencheck/features/subscription_cost/subscription_storage.dart';
 
@@ -34,6 +37,10 @@ class _SettingsPageState extends State<SettingsPage> {
               child: const Text('Abbrechen'),
             ),
             FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(dialogContext).colorScheme.error,
+                foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+              ),
               onPressed: () {
                 Navigator.of(dialogContext).pop(true);
               },
@@ -94,15 +101,25 @@ class _SettingsPageState extends State<SettingsPage> {
       appBar: AppBar(title: const Text('Einstellungen')),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.xl,
+            AppSpacing.md,
+            AppSpacing.xl,
+            AppSpacing.section,
+          ),
           children: [
-            Text('Daten', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 12),
+            const AppPageHeader(
+              title: 'App und Daten',
+              description:
+                  'Verwalte die lokal gespeicherten Inhalte von KostenCheck.',
+            ),
+            const SizedBox(height: AppSpacing.section),
+            const _SectionTitle(title: 'Daten'),
+            const SizedBox(height: AppSpacing.md),
             const Card(
               child: ListTile(
-                leading: CircleAvatar(
-                  child: Icon(Icons.phone_android_outlined),
-                ),
+                contentPadding: EdgeInsets.all(AppSpacing.lg),
+                leading: AppIconBadge(icon: Icons.phone_android_outlined),
                 title: Text('Lokale Speicherung'),
                 subtitle: Text(
                   'Abos und Berechnungen werden nur auf diesem '
@@ -110,14 +127,28 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.md),
             Card(
+              color: Theme.of(
+                context,
+              ).colorScheme.errorContainer.withValues(alpha: 0.35),
               child: ListTile(
+                contentPadding: const EdgeInsets.all(AppSpacing.lg),
                 enabled: !_isDeleting,
-                leading: const CircleAvatar(
-                  child: Icon(Icons.delete_forever_outlined),
+                leading: AppIconBadge(
+                  icon: Icons.delete_forever_outlined,
+                  backgroundColor: Theme.of(context).colorScheme.errorContainer,
+                  foregroundColor: Theme.of(
+                    context,
+                  ).colorScheme.onErrorContainer,
                 ),
-                title: const Text('Alle Daten löschen'),
+                title: Text(
+                  'Alle Daten löschen',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onErrorContainer,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 subtitle: const Text(
                   'Abos und Berechnungsverlauf zurücksetzen',
                 ),
@@ -131,12 +162,13 @@ class _SettingsPageState extends State<SettingsPage> {
                 onTap: _isDeleting ? null : _deleteAllData,
               ),
             ),
-            const SizedBox(height: 28),
-            Text('Über die App', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.section),
+            const _SectionTitle(title: 'Über die App'),
+            const SizedBox(height: AppSpacing.md),
             const Card(
               child: ListTile(
-                leading: CircleAvatar(child: Icon(Icons.info_outline)),
+                contentPadding: EdgeInsets.all(AppSpacing.lg),
+                leading: AppIconBadge(icon: Icons.info_outline),
                 title: Text('KostenCheck'),
                 subtitle: Text('Berechne und verwalte deine Alltagskosten.'),
               ),
@@ -145,5 +177,16 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
       ),
     );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(title, style: Theme.of(context).textTheme.titleLarge);
   }
 }

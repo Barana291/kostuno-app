@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kostencheck/core/theme/app_theme.dart';
 import 'package:kostencheck/features/navigation/main_navigation_page.dart';
 
 class KostenCheckApp extends StatelessWidget {
@@ -9,13 +10,9 @@ class KostenCheckApp extends StatelessWidget {
     return MaterialApp(
       title: 'KostenCheck',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorSchemeSeed: Colors.indigo,
-        inputDecorationTheme: const InputDecorationTheme(
-          border: OutlineInputBorder(),
-        ),
-      ),
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: ThemeMode.system,
       home: const MainNavigationPage(),
     );
   }

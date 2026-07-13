@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:kostencheck/core/formatters/number_formatters.dart';
+import 'package:kostencheck/core/theme/app_spacing.dart';
+import 'package:kostencheck/core/widgets/app_empty_state.dart';
+import 'package:kostencheck/core/widgets/app_icon_badge.dart';
+import 'package:kostencheck/core/widgets/app_page_header.dart';
+import 'package:kostencheck/core/widgets/app_section_card.dart';
+import 'package:kostencheck/core/widgets/cost_summary_card.dart';
 import 'package:kostencheck/features/subscription_cost/subscription_cost_calculator.dart';
 import 'package:kostencheck/features/subscription_cost/subscription_item.dart';
 import 'package:kostencheck/features/subscription_cost/subscription_storage.dart';
-import 'package:kostencheck/core/formatters/number_formatters.dart';
 
 class SubscriptionCostPage extends StatefulWidget {
   const SubscriptionCostPage({super.key});
@@ -156,103 +162,141 @@ class _SubscriptionCostPageState extends State<SubscriptionCostPage> {
         child: _isLoading
             ? const Center(child: CircularProgressIndicator())
             : ListView(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.xl,
+                  AppSpacing.md,
+                  AppSpacing.xl,
+                  AppSpacing.section,
+                ),
                 children: [
-                  Text(
-                    'Behalte deine Abos im Blick',
-                    style: Theme.of(context).textTheme.headlineSmall,
+                  const AppPageHeader(
+                    title: 'Abos im Blick behalten',
+                    description:
+                        'Erfasse deine laufenden Abonnements und sieh die '
+                        'Gesamtkosten auf einen Blick.',
                   ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Füge deine laufenden Abonnements hinzu und sieh, '
-                    'was sie dich pro Monat und Jahr kosten.',
+                  const SizedBox(height: AppSpacing.xxl),
+                  AppSectionCard(
+                    title: 'Abo hinzufügen',
+                    icon: Icons.add_card_outlined,
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          TextFormField(
+                            controller: _nameController,
+                            validator: _validateName,
+                            textInputAction: TextInputAction.next,
+                            decoration: const InputDecoration(
+                              labelText: 'Name des Abos',
+                              hintText: 'Streamingdienst',
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          TextFormField(
+                            controller: _amountController,
+                            validator: _validateAmount,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            decoration: const InputDecoration(
+                              labelText: 'Preis',
+                              suffixText: '€',
+                              hintText: '13,99',
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          Text(
+                            'Abrechnung',
+                            style: Theme.of(context).textTheme.titleSmall,
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          SegmentedButton<BillingCycle>(
+                            expandedInsets: EdgeInsets.zero,
+                            showSelectedIcon: false,
+                            segments: const [
+                              ButtonSegment<BillingCycle>(
+                                value: BillingCycle.monthly,
+                                label: Text('Monatlich'),
+                              ),
+                              ButtonSegment<BillingCycle>(
+                                value: BillingCycle.yearly,
+                                label: Text('Jährlich'),
+                              ),
+                            ],
+                            selected: {_selectedCycle},
+                            onSelectionChanged: (selection) {
+                              setState(() {
+                                _selectedCycle = selection.first;
+                              });
+                            },
+                          ),
+                          const SizedBox(height: AppSpacing.xl),
+                          FilledButton.icon(
+                            onPressed: _addSubscription,
+                            icon: const Icon(Icons.add),
+                            label: const Text('Abo hinzufügen'),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: 24),
-                  Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        TextFormField(
-                          controller: _nameController,
-                          validator: _validateName,
-                          textInputAction: TextInputAction.next,
-                          decoration: const InputDecoration(
-                            labelText: 'Name des Abos',
-                            hintText: 'Netflix',
-                          ),
+                  if (_subscriptions.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.xxl),
+                    CostSummaryCard(
+                      title: 'Gesamtkosten',
+                      primaryItems: [
+                        CostSummaryItem(
+                          label: 'Pro Monat',
+                          value: formatCurrency(result.monthlyCost),
                         ),
-                        const SizedBox(height: 16),
-                        TextFormField(
-                          controller: _amountController,
-                          validator: _validateAmount,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          decoration: const InputDecoration(
-                            labelText: 'Preis',
-                            suffixText: '€',
-                            hintText: '13,99',
-                          ),
+                        CostSummaryItem(
+                          label: 'Pro Jahr',
+                          value: formatCurrency(result.yearlyCost),
                         ),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Abrechnung',
-                          style: Theme.of(context).textTheme.titleSmall,
-                        ),
-                        const SizedBox(height: 8),
-                        SegmentedButton<BillingCycle>(
-                          segments: const [
-                            ButtonSegment<BillingCycle>(
-                              value: BillingCycle.monthly,
-                              label: Text('Monatlich'),
-                              icon: Icon(Icons.calendar_view_month_outlined),
-                            ),
-                            ButtonSegment<BillingCycle>(
-                              value: BillingCycle.yearly,
-                              label: Text('Jährlich'),
-                              icon: Icon(Icons.calendar_today_outlined),
-                            ),
-                          ],
-                          selected: {_selectedCycle},
-                          onSelectionChanged: (selection) {
-                            setState(() {
-                              _selectedCycle = selection.first;
-                            });
-                          },
-                        ),
-                        const SizedBox(height: 20),
-                        FilledButton.icon(
-                          onPressed: _addSubscription,
-                          icon: const Icon(Icons.add),
-                          label: const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 14),
-                            child: Text('Abo hinzufügen'),
-                          ),
+                      ],
+                      secondaryItems: [
+                        CostSummaryItem(
+                          label: 'In fünf Jahren',
+                          value: formatCurrency(result.fiveYearCost),
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 28),
-                  Text(
-                    'Deine Abos',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 12),
-                  if (_subscriptions.isEmpty)
-                    const Card(
-                      child: Padding(
-                        padding: EdgeInsets.all(20),
+                  ],
+                  const SizedBox(height: AppSpacing.section),
+                  Row(
+                    children: [
+                      Expanded(
                         child: Text(
-                          'Noch keine Abonnements hinzugefügt.',
-                          textAlign: TextAlign.center,
+                          'Deine Abos',
+                          style: Theme.of(context).textTheme.titleLarge,
                         ),
                       ),
+                      if (_subscriptions.isNotEmpty)
+                        Text(
+                          '${_subscriptions.length}',
+                          style: Theme.of(context).textTheme.labelLarge
+                              ?.copyWith(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  if (_subscriptions.isEmpty)
+                    const AppEmptyState(
+                      icon: Icons.subscriptions_outlined,
+                      title: 'Noch keine Abos',
+                      description:
+                          'Hinzugefügte Abonnements erscheinen an dieser Stelle.',
                     )
                   else
                     for (var index = 0; index < _subscriptions.length; index++)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.only(bottom: AppSpacing.md),
                         child: _SubscriptionCard(
                           subscription: _subscriptions[index],
                           formattedAmount: formatCurrency(
@@ -269,14 +313,6 @@ class _SubscriptionCostPageState extends State<SubscriptionCostPage> {
                           },
                         ),
                       ),
-                  if (_subscriptions.isNotEmpty) ...[
-                    const SizedBox(height: 16),
-                    _TotalCard(
-                      monthlyCost: formatCurrency(result.monthlyCost),
-                      yearlyCost: formatCurrency(result.yearlyCost),
-                      fiveYearCost: formatCurrency(result.fiveYearCost),
-                    ),
-                  ],
                 ],
               ),
       ),
@@ -305,9 +341,17 @@ class _SubscriptionCard extends StatelessWidget {
 
     return Card(
       child: ListTile(
-        contentPadding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-        leading: const CircleAvatar(child: Icon(Icons.subscriptions_outlined)),
-        title: Text(subscription.name),
+        contentPadding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.sm,
+          AppSpacing.sm,
+          AppSpacing.sm,
+        ),
+        leading: const AppIconBadge(icon: Icons.subscriptions_outlined),
+        title: Text(
+          subscription.name,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         subtitle: Text(
           isYearly
               ? '$formattedAmount jährlich · '
@@ -317,75 +361,9 @@ class _SubscriptionCard extends StatelessWidget {
         trailing: IconButton(
           tooltip: 'Abo entfernen',
           onPressed: onDelete,
-          icon: const Icon(Icons.delete_outline),
+          color: Theme.of(context).colorScheme.error,
+          icon: const Icon(Icons.delete_outline_rounded),
         ),
-      ),
-    );
-  }
-}
-
-class _TotalCard extends StatelessWidget {
-  const _TotalCard({
-    required this.monthlyCost,
-    required this.yearlyCost,
-    required this.fiveYearCost,
-  });
-
-  final String monthlyCost;
-  final String yearlyCost;
-  final String fiveYearCost;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Gesamtkosten', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 16),
-            _ResultRow(
-              label: 'Pro Monat',
-              value: monthlyCost,
-              emphasized: true,
-            ),
-            _ResultRow(label: 'Pro Jahr', value: yearlyCost, emphasized: true),
-            const Divider(height: 32),
-            _ResultRow(label: 'In fünf Jahren', value: fiveYearCost),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ResultRow extends StatelessWidget {
-  const _ResultRow({
-    required this.label,
-    required this.value,
-    this.emphasized = false,
-  });
-
-  final String label;
-  final String value;
-  final bool emphasized;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = emphasized
-        ? Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)
-        : Theme.of(context).textTheme.bodyLarge;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          Expanded(child: Text(label, style: style)),
-          Text(value, style: style),
-        ],
       ),
     );
   }

@@ -26,4 +26,30 @@ void main() {
       0,
     );
   });
+
+  testWidgets('Startseite zeigt drei vollständig anklickbare Rechner-Karten', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const KostenCheckApp());
+
+    const cardKeys = [
+      Key('calculator-card-fuel'),
+      Key('calculator-card-electricity'),
+      Key('calculator-card-subscription'),
+    ];
+
+    expect(find.text('Fahrtkosten'), findsOneWidget);
+    expect(find.text('Stromkosten'), findsOneWidget);
+    expect(find.text('Abo-Kosten'), findsOneWidget);
+
+    for (final key in cardKeys) {
+      final card = find.byKey(key);
+
+      expect(card, findsOneWidget);
+      expect(
+        find.descendant(of: card, matching: find.byType(InkWell)),
+        findsOneWidget,
+      );
+    }
+  });
 }

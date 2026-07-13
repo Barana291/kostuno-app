@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:kostencheck/core/formatters/number_formatters.dart';
+import 'package:kostencheck/core/theme/app_spacing.dart';
+import 'package:kostencheck/core/widgets/app_number_field.dart';
+import 'package:kostencheck/core/widgets/app_page_header.dart';
+import 'package:kostencheck/core/widgets/app_section_card.dart';
+import 'package:kostencheck/core/widgets/cost_summary_card.dart';
 import 'package:kostencheck/features/electricity_cost/electricity_cost_calculator.dart';
 import 'package:kostencheck/features/electricity_cost/electricity_cost_result.dart';
 import 'package:kostencheck/features/history/calculation_history_item.dart';
 import 'package:kostencheck/features/history/calculation_history_storage.dart';
-import 'package:kostencheck/core/formatters/number_formatters.dart';
 
 class ElectricityCostPage extends StatefulWidget {
   const ElectricityCostPage({super.key});
@@ -135,181 +140,100 @@ class _ElectricityCostPageState extends State<ElectricityCostPage> {
         child: Form(
           key: _formKey,
           child: ListView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.xl,
+              AppSpacing.md,
+              AppSpacing.xl,
+              AppSpacing.section,
+            ),
             children: [
-              Text(
-                'Berechne die Stromkosten eines Geräts',
-                style: Theme.of(context).textTheme.headlineSmall,
+              const AppPageHeader(
+                title: 'Gerätekosten berechnen',
+                description:
+                    'Ermittle die Stromkosten anhand von Leistung, Nutzung '
+                    'und deinem aktuellen Strompreis.',
               ),
-              const SizedBox(height: 8),
-              const Text(
-                'Gib Leistung, Nutzungsdauer und deinen '
-                'Strompreis ein.',
+              const SizedBox(height: AppSpacing.xxl),
+              AppSectionCard(
+                title: 'Angaben zum Gerät',
+                icon: Icons.tune_rounded,
+                child: Column(
+                  children: [
+                    AppNumberField(
+                      controller: _powerController,
+                      label: 'Leistung des Geräts',
+                      suffix: 'Watt',
+                      hint: '1000',
+                      validator: _validatePositiveNumber,
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    AppNumberField(
+                      controller: _hoursController,
+                      label: 'Nutzung pro Tag',
+                      suffix: 'Stunden',
+                      hint: '2',
+                      validator: _validateHours,
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    AppNumberField(
+                      controller: _daysController,
+                      label: 'Nutzungstage pro Woche',
+                      suffix: 'Tage',
+                      hint: '7',
+                      validator: _validateDays,
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    AppNumberField(
+                      controller: _priceController,
+                      label: 'Strompreis',
+                      suffix: '€ / kWh',
+                      hint: '0,40',
+                      validator: _validatePositiveNumber,
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 24),
-              _NumberField(
-                controller: _powerController,
-                label: 'Leistung des Geräts',
-                suffix: 'Watt',
-                hint: '1000',
-                validator: _validatePositiveNumber,
-              ),
-              const SizedBox(height: 16),
-              _NumberField(
-                controller: _hoursController,
-                label: 'Nutzung pro Tag',
-                suffix: 'Stunden',
-                hint: '2',
-                validator: _validateHours,
-              ),
-              const SizedBox(height: 16),
-              _NumberField(
-                controller: _daysController,
-                label: 'Nutzungstage pro Woche',
-                suffix: 'Tage',
-                hint: '7',
-                validator: _validateDays,
-              ),
-              const SizedBox(height: 16),
-              _NumberField(
-                controller: _priceController,
-                label: 'Strompreis',
-                suffix: '€ / kWh',
-                hint: '0,40',
-                validator: _validatePositiveNumber,
-              ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpacing.xl),
               FilledButton.icon(
                 onPressed: _calculate,
                 icon: const Icon(Icons.calculate_outlined),
-                label: const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 14),
-                  child: Text('Kosten berechnen'),
-                ),
+                label: const Text('Kosten berechnen'),
               ),
               if (_result != null) ...[
-                const SizedBox(height: 24),
-                _ResultCard(
-                  result: _result!,
-                  formatCurrency: formatCurrency,
-                  formatConsumption: formatConsumptionKwh,
+                const SizedBox(height: AppSpacing.xxl),
+                CostSummaryCard(
+                  title: 'Deine Stromkosten',
+                  primaryItems: [
+                    CostSummaryItem(
+                      label: 'Pro Monat',
+                      value: formatCurrency(_result!.monthlyCost),
+                    ),
+                    CostSummaryItem(
+                      label: 'Pro Jahr',
+                      value: formatCurrency(_result!.yearlyCost),
+                    ),
+                  ],
+                  secondaryItems: [
+                    CostSummaryItem(
+                      label: 'Pro Nutzungstag',
+                      value: formatCurrency(_result!.costPerUsageDay),
+                    ),
+                    CostSummaryItem(
+                      label: 'Pro Woche',
+                      value: formatCurrency(_result!.weeklyCost),
+                    ),
+                    CostSummaryItem(
+                      label: 'Verbrauch pro Jahr',
+                      value: formatConsumptionKwh(
+                        _result!.yearlyConsumptionKwh,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _NumberField extends StatelessWidget {
-  const _NumberField({
-    required this.controller,
-    required this.label,
-    required this.suffix,
-    required this.hint,
-    required this.validator,
-  });
-
-  final TextEditingController controller;
-  final String label;
-  final String suffix;
-  final String hint;
-  final String? Function(String?) validator;
-
-  @override
-  Widget build(BuildContext context) {
-    return TextFormField(
-      controller: controller,
-      validator: validator,
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      decoration: InputDecoration(
-        labelText: label,
-        suffixText: suffix,
-        hintText: hint,
-      ),
-    );
-  }
-}
-
-class _ResultCard extends StatelessWidget {
-  const _ResultCard({
-    required this.result,
-    required this.formatCurrency,
-    required this.formatConsumption,
-  });
-
-  final ElectricityCostResult result;
-  final String Function(double) formatCurrency;
-  final String Function(double) formatConsumption;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Ergebnis', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 16),
-            _ResultRow(
-              label: 'Pro Nutzungstag',
-              value: formatCurrency(result.costPerUsageDay),
-            ),
-            _ResultRow(
-              label: 'Pro Woche',
-              value: formatCurrency(result.weeklyCost),
-            ),
-            _ResultRow(
-              label: 'Pro Monat',
-              value: formatCurrency(result.monthlyCost),
-              emphasized: true,
-            ),
-            _ResultRow(
-              label: 'Pro Jahr',
-              value: formatCurrency(result.yearlyCost),
-              emphasized: true,
-            ),
-            const Divider(height: 32),
-            _ResultRow(
-              label: 'Verbrauch pro Jahr',
-              value: formatConsumption(result.yearlyConsumptionKwh),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ResultRow extends StatelessWidget {
-  const _ResultRow({
-    required this.label,
-    required this.value,
-    this.emphasized = false,
-  });
-
-  final String label;
-  final String value;
-  final bool emphasized;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = emphasized
-        ? Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)
-        : Theme.of(context).textTheme.bodyLarge;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          Expanded(child: Text(label, style: style)),
-          Text(value, style: style),
-        ],
       ),
     );
   }

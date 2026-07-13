@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:kostencheck/core/formatters/number_formatters.dart'
     as number_formatters;
+import 'package:kostencheck/core/theme/app_spacing.dart';
+import 'package:kostencheck/core/widgets/app_empty_state.dart';
+import 'package:kostencheck/core/widgets/app_icon_badge.dart';
 import 'package:kostencheck/features/history/calculation_history_item.dart';
 import 'package:kostencheck/features/history/calculation_history_storage.dart';
 
@@ -160,6 +163,7 @@ class _CalculationHistoryPageState extends State<CalculationHistoryPage> {
             IconButton(
               tooltip: 'Gesamten Verlauf löschen',
               onPressed: _clearHistory,
+              color: Theme.of(context).colorScheme.error,
               icon: const Icon(Icons.delete_sweep_outlined),
             ),
         ],
@@ -168,12 +172,22 @@ class _CalculationHistoryPageState extends State<CalculationHistoryPage> {
         child: _isLoading
             ? const Center(child: CircularProgressIndicator())
             : _items.isEmpty
-            ? const _EmptyHistory()
+            ? const AppEmptyState(
+                icon: Icons.history_outlined,
+                title: 'Noch keine Berechnungen',
+                description:
+                    'Gespeicherte Fahrt- und Stromkosten erscheinen hier.',
+              )
             : ListView.separated(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.xl,
+                  AppSpacing.md,
+                  AppSpacing.xl,
+                  AppSpacing.section,
+                ),
                 itemCount: _items.length,
                 separatorBuilder: (_, _) {
-                  return const SizedBox(height: 12);
+                  return const SizedBox(height: AppSpacing.md);
                 },
                 itemBuilder: (context, index) {
                   final item = _items[index];
@@ -194,41 +208,6 @@ class _CalculationHistoryPageState extends State<CalculationHistoryPage> {
                   );
                 },
               ),
-      ),
-    );
-  }
-}
-
-class _EmptyHistory extends StatelessWidget {
-  const _EmptyHistory();
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.history_outlined,
-              size: 64,
-              color: Theme.of(context).colorScheme.outline,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Noch keine Berechnungen',
-              style: Theme.of(context).textTheme.titleLarge,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Deine gespeicherten Fahrt- und Stromkosten '
-              'erscheinen später hier.',
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -255,14 +234,19 @@ class _HistoryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 8, 16),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.lg,
+          AppSpacing.sm,
+          AppSpacing.lg,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                CircleAvatar(child: Icon(icon)),
-                const SizedBox(width: 12),
+                AppIconBadge(icon: icon),
+                const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -271,10 +255,12 @@ class _HistoryCard extends StatelessWidget {
                         item.title,
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: AppSpacing.xs),
                       Text(
                         formattedDate,
-                        style: Theme.of(context).textTheme.bodySmall,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
@@ -282,13 +268,19 @@ class _HistoryCard extends StatelessWidget {
                 IconButton(
                   tooltip: 'Eintrag löschen',
                   onPressed: onDelete,
-                  icon: const Icon(Icons.delete_outline),
+                  color: Theme.of(context).colorScheme.error,
+                  icon: const Icon(Icons.delete_outline_rounded),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            Text(item.summary),
-            const Divider(height: 28),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              item.summary,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const Divider(height: AppSpacing.xxl),
             _HistoryResultRow(label: 'Pro Monat', value: monthlyCost),
             _HistoryResultRow(label: 'Pro Jahr', value: yearlyCost),
           ],
@@ -307,11 +299,23 @@ class _HistoryResultRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(child: Text(label)),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.bold)),
+          Expanded(
+            child: Text(label, style: Theme.of(context).textTheme.bodyMedium),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Flexible(
+            child: Text(
+              value,
+              style: Theme.of(
+                context,
+              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+              textAlign: TextAlign.end,
+            ),
+          ),
         ],
       ),
     );
