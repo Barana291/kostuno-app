@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:kostencheck/features/fuel_cost/fuel_cost_page.dart';
+import 'package:kostencheck/features/electricity_cost/electricity_cost_page.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -44,13 +45,20 @@ class HomePage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            const Card(
+            Card(
               child: ListTile(
-                enabled: false,
-                contentPadding: EdgeInsets.all(16),
-                leading: CircleAvatar(child: Icon(Icons.bolt_outlined)),
-                title: Text('Stromkosten'),
-                subtitle: Text('Folgt in einer späteren Version'),
+                contentPadding: const EdgeInsets.all(16),
+                leading: const CircleAvatar(child: Icon(Icons.bolt_outlined)),
+                title: const Text('Stromkosten'),
+                subtitle: const Text('Stromverbrauch und Kosten von Geräten'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const ElectricityCostPage(),
+                    ),
+                  );
+                },
               ),
             ),
             const SizedBox(height: 12),
