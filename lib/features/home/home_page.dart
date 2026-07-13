@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:kostencheck/features/fuel_cost/fuel_cost_page.dart';
 import 'package:kostencheck/features/electricity_cost/electricity_cost_page.dart';
+import 'package:kostencheck/features/fuel_cost/fuel_cost_page.dart';
+import 'package:kostencheck/features/subscription_cost/subscription_cost_page.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -24,6 +25,7 @@ class HomePage extends StatelessWidget {
               style: Theme.of(context).textTheme.bodyLarge,
             ),
             const SizedBox(height: 24),
+
             Card(
               child: ListTile(
                 contentPadding: const EdgeInsets.all(16),
@@ -44,7 +46,9 @@ class HomePage extends StatelessWidget {
                 },
               ),
             ),
+
             const SizedBox(height: 12),
+
             Card(
               child: ListTile(
                 contentPadding: const EdgeInsets.all(16),
@@ -61,16 +65,27 @@ class HomePage extends StatelessWidget {
                 },
               ),
             ),
+
             const SizedBox(height: 12),
-            const Card(
+
+            Card(
               child: ListTile(
-                enabled: false,
-                contentPadding: EdgeInsets.all(16),
-                leading: CircleAvatar(
+                contentPadding: const EdgeInsets.all(16),
+                leading: const CircleAvatar(
                   child: Icon(Icons.subscriptions_outlined),
                 ),
-                title: Text('Abo-Kosten'),
-                subtitle: Text('Folgt in einer späteren Version'),
+                title: const Text('Abo-Kosten'),
+                subtitle: const Text(
+                  'Monatliche und jährliche Abos zusammenrechnen',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const SubscriptionCostPage(),
+                    ),
+                  );
+                },
               ),
             ),
           ],
