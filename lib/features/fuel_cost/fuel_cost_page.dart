@@ -3,6 +3,7 @@ import 'package:kostencheck/features/fuel_cost/fuel_cost_calculator.dart';
 import 'package:kostencheck/features/fuel_cost/fuel_cost_result.dart';
 import 'package:kostencheck/features/history/calculation_history_item.dart';
 import 'package:kostencheck/features/history/calculation_history_storage.dart';
+import 'package:kostencheck/core/formatters/number_formatters.dart';
 
 class FuelCostPage extends StatefulWidget {
   const FuelCostPage({super.key});
@@ -116,14 +117,6 @@ class _FuelCostPageState extends State<FuelCostPage> {
     }
   }
 
-  String _formatCurrency(double value) {
-    return '${value.toStringAsFixed(2).replaceAll('.', ',')} €';
-  }
-
-  String _formatDistance(double value) {
-    return '${value.toStringAsFixed(0)} km';
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -189,8 +182,8 @@ class _FuelCostPageState extends State<FuelCostPage> {
                 const SizedBox(height: 24),
                 _ResultCard(
                   result: _result!,
-                  formatCurrency: _formatCurrency,
-                  formatDistance: _formatDistance,
+                  formatCurrency: formatCurrency,
+                  formatDistance: formatDistanceKm,
                 ),
               ],
             ],

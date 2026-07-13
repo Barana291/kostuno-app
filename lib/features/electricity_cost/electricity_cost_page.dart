@@ -3,6 +3,7 @@ import 'package:kostencheck/features/electricity_cost/electricity_cost_calculato
 import 'package:kostencheck/features/electricity_cost/electricity_cost_result.dart';
 import 'package:kostencheck/features/history/calculation_history_item.dart';
 import 'package:kostencheck/features/history/calculation_history_storage.dart';
+import 'package:kostencheck/core/formatters/number_formatters.dart';
 
 class ElectricityCostPage extends StatefulWidget {
   const ElectricityCostPage({super.key});
@@ -126,14 +127,6 @@ class _ElectricityCostPageState extends State<ElectricityCostPage> {
     }
   }
 
-  String _formatCurrency(double value) {
-    return '${value.toStringAsFixed(2).replaceAll('.', ',')} €';
-  }
-
-  String _formatConsumption(double value) {
-    return '${value.toStringAsFixed(1).replaceAll('.', ',')} kWh';
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -198,8 +191,8 @@ class _ElectricityCostPageState extends State<ElectricityCostPage> {
                 const SizedBox(height: 24),
                 _ResultCard(
                   result: _result!,
-                  formatCurrency: _formatCurrency,
-                  formatConsumption: _formatConsumption,
+                  formatCurrency: formatCurrency,
+                  formatConsumption: formatConsumptionKwh,
                 ),
               ],
             ],
