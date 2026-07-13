@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:kostencheck/features/electricity_cost/electricity_cost_page.dart';
 import 'package:kostencheck/features/fuel_cost/fuel_cost_page.dart';
-import 'package:kostencheck/features/subscription_cost/subscription_cost_page.dart';
 import 'package:kostencheck/features/history/calculation_history_page.dart';
+import 'package:kostencheck/features/settings/settings_page.dart'
+    as app_settings;
+import 'package:kostencheck/features/subscription_cost/subscription_cost_page.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -24,6 +26,17 @@ class HomePage extends StatelessWidget {
               );
             },
           ),
+          IconButton(
+            tooltip: 'Einstellungen',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const app_settings.SettingsPage(),
+                ),
+              );
+            },
+          ),
         ],
       ),
       body: SafeArea(
@@ -41,7 +54,6 @@ class HomePage extends StatelessWidget {
               style: Theme.of(context).textTheme.bodyLarge,
             ),
             const SizedBox(height: 24),
-
             Card(
               child: ListTile(
                 contentPadding: const EdgeInsets.all(16),
@@ -62,9 +74,7 @@ class HomePage extends StatelessWidget {
                 },
               ),
             ),
-
             const SizedBox(height: 12),
-
             Card(
               child: ListTile(
                 contentPadding: const EdgeInsets.all(16),
@@ -81,9 +91,7 @@ class HomePage extends StatelessWidget {
                 },
               ),
             ),
-
             const SizedBox(height: 12),
-
             Card(
               child: ListTile(
                 contentPadding: const EdgeInsets.all(16),

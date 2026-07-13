@@ -1,5 +1,4 @@
 import 'dart:convert';
-
 import 'package:kostencheck/features/subscription_cost/subscription_item.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -44,5 +43,9 @@ class SubscriptionStorage {
     );
 
     await _preferences.setString(_storageKey, encodedSubscriptions);
+  }
+
+  Future<void> clear() async {
+    await _preferences.remove(_storageKey);
   }
 }
