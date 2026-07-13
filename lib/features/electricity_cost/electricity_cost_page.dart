@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:kostencheck/features/electricity_cost/electricity_cost_calculator.dart';
 import 'package:kostencheck/features/electricity_cost/electricity_cost_result.dart';
+import 'package:kostencheck/features/history/calculation_history_item.dart';
+import 'package:kostencheck/features/history/calculation_history_storage.dart';
 
 class ElectricityCostPage extends StatefulWidget {
   const ElectricityCostPage({super.key});
@@ -16,6 +18,7 @@ class _ElectricityCostPageState extends State<ElectricityCostPage> {
   final _hoursController = TextEditingController();
   final _daysController = TextEditingController();
   final _priceController = TextEditingController();
+  final CalculationHistoryStorage _historyStorage = CalculationHistoryStorage();
 
   ElectricityCostResult? _result;
 
@@ -62,21 +65,65 @@ class _ElectricityCostPageState extends State<ElectricityCostPage> {
     return null;
   }
 
-  void _calculate() {
+  Future<void> _calculate() async {
     if (!_formKey.currentState!.validate()) {
       return;
     }
 
+    final powerWatts = _parseNumber(_powerController.text)!;
+    final hoursPerDay = _parseNumber(_hoursController.text)!;
+    final daysPerWeek = _parseNumber(_daysController.text)!;
+    final pricePerKwh = _parseNumber(_priceController.text)!;
+
+    final result = calculateElectricityCost(
+      powerWatts: powerWatts,
+      hoursPerDay: hoursPerDay,
+      daysPerWeek: daysPerWeek,
+      pricePerKwh: pricePerKwh,
+    );
+
     setState(() {
-      _result = calculateElectricityCost(
-        powerWatts: _parseNumber(_powerController.text)!,
-        hoursPerDay: _parseNumber(_hoursController.text)!,
-        daysPerWeek: _parseNumber(_daysController.text)!,
-        pricePerKwh: _parseNumber(_priceController.text)!,
-      );
+      _result = result;
     });
 
     FocusScope.of(context).unfocus();
+
+    final now = DateTime.now();
+
+    final historyItem = CalculationHistoryItem(
+      id: now.microsecondsSinceEpoch.toString(),
+      type: CalculationType.electricity,
+      monthlyCost: result.monthlyCost,
+      yearlyCost: result.yearlyCost,
+      summary:
+          '${_powerController.text.trim()} W · '
+          '${_hoursController.text.trim()} Std./Tag · '
+          '${_daysController.text.trim()} Tage/Woche · '
+          '${_priceController.text.trim()} €/kWh',
+      createdAt: now,
+    );
+
+    try {
+      await _historyStorage.add(historyItem);
+
+      if (!mounted) {
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Berechnung im Verlauf gespeichert.')),
+      );
+    } catch (_) {
+      if (!mounted) {
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Die Berechnung konnte nicht gespeichert werden.'),
+        ),
+      );
+    }
   }
 
   String _formatCurrency(double value) {
