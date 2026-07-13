@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:kostencheck/features/subscription_cost/subscription_cost_calculator.dart';
 import 'package:kostencheck/features/subscription_cost/subscription_item.dart';
 import 'package:kostencheck/features/subscription_cost/subscription_storage.dart';
+import 'package:kostencheck/core/formatters/number_formatters.dart';
 
 class SubscriptionCostPage extends StatefulWidget {
   const SubscriptionCostPage({super.key});
@@ -138,10 +139,6 @@ class _SubscriptionCostPageState extends State<SubscriptionCostPage> {
     await _saveSubscriptions();
   }
 
-  String _formatCurrency(double value) {
-    return '${value.toStringAsFixed(2).replaceAll('.', ',')} €';
-  }
-
   String _billingCycleLabel(BillingCycle cycle) {
     return switch (cycle) {
       BillingCycle.monthly => 'monatlich',
@@ -258,13 +255,13 @@ class _SubscriptionCostPageState extends State<SubscriptionCostPage> {
                         padding: const EdgeInsets.only(bottom: 8),
                         child: _SubscriptionCard(
                           subscription: _subscriptions[index],
-                          formattedAmount: _formatCurrency(
+                          formattedAmount: formatCurrency(
                             _subscriptions[index].amount,
                           ),
                           billingCycleLabel: _billingCycleLabel(
                             _subscriptions[index].billingCycle,
                           ),
-                          monthlyEquivalent: _formatCurrency(
+                          monthlyEquivalent: formatCurrency(
                             _subscriptions[index].monthlyCost,
                           ),
                           onDelete: () {
@@ -275,9 +272,9 @@ class _SubscriptionCostPageState extends State<SubscriptionCostPage> {
                   if (_subscriptions.isNotEmpty) ...[
                     const SizedBox(height: 16),
                     _TotalCard(
-                      monthlyCost: _formatCurrency(result.monthlyCost),
-                      yearlyCost: _formatCurrency(result.yearlyCost),
-                      fiveYearCost: _formatCurrency(result.fiveYearCost),
+                      monthlyCost: formatCurrency(result.monthlyCost),
+                      yearlyCost: formatCurrency(result.yearlyCost),
+                      fiveYearCost: formatCurrency(result.fiveYearCost),
                     ),
                   ],
                 ],

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:kostencheck/core/formatters/number_formatters.dart'
+    as number_formatters;
 import 'package:kostencheck/features/history/calculation_history_item.dart';
 import 'package:kostencheck/features/history/calculation_history_storage.dart';
 
@@ -132,10 +134,6 @@ class _CalculationHistoryPageState extends State<CalculationHistoryPage> {
     }
   }
 
-  String _formatCurrency(double value) {
-    return '${value.toStringAsFixed(2).replaceAll('.', ',')} €';
-  }
-
   String _formatDate(DateTime date) {
     final day = date.day.toString().padLeft(2, '0');
     final month = date.month.toString().padLeft(2, '0');
@@ -184,8 +182,12 @@ class _CalculationHistoryPageState extends State<CalculationHistoryPage> {
                     item: item,
                     icon: _iconForType(item.type),
                     formattedDate: _formatDate(item.createdAt),
-                    monthlyCost: _formatCurrency(item.monthlyCost),
-                    yearlyCost: _formatCurrency(item.yearlyCost),
+                    monthlyCost: number_formatters.formatCurrency(
+                      item.monthlyCost,
+                    ),
+                    yearlyCost: number_formatters.formatCurrency(
+                      item.yearlyCost,
+                    ),
                     onDelete: () {
                       _removeItem(item);
                     },
