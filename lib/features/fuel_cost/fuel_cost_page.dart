@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:kostencheck/features/fuel_cost/fuel_cost_calculator.dart';
 import 'package:kostencheck/features/fuel_cost/fuel_cost_result.dart';
+import 'package:kostencheck/features/history/calculation_history_item.dart';
+import 'package:kostencheck/features/history/calculation_history_storage.dart';
 
 class FuelCostPage extends StatefulWidget {
   const FuelCostPage({super.key});
@@ -16,6 +18,8 @@ class _FuelCostPageState extends State<FuelCostPage> {
   final _daysController = TextEditingController();
   final _consumptionController = TextEditingController();
   final _fuelPriceController = TextEditingController();
+
+  final CalculationHistoryStorage _historyStorage = CalculationHistoryStorage();
 
   FuelCostResult? _result;
 
@@ -52,21 +56,64 @@ class _FuelCostPageState extends State<FuelCostPage> {
     return null;
   }
 
-  void _calculate() {
+  Future<void> _calculate() async {
     if (!_formKey.currentState!.validate()) {
       return;
     }
 
+    final distance = _parseNumber(_distanceController.text)!;
+    final days = _parseNumber(_daysController.text)!;
+    final consumption = _parseNumber(_consumptionController.text)!;
+    final fuelPrice = _parseNumber(_fuelPriceController.text)!;
+
+    final result = calculateFuelCost(
+      oneWayDistanceKm: distance,
+      daysPerWeek: days,
+      consumptionLitersPer100Km: consumption,
+      fuelPricePerLiter: fuelPrice,
+    );
+
     setState(() {
-      _result = calculateFuelCost(
-        oneWayDistanceKm: _parseNumber(_distanceController.text)!,
-        daysPerWeek: _parseNumber(_daysController.text)!,
-        consumptionLitersPer100Km: _parseNumber(_consumptionController.text)!,
-        fuelPricePerLiter: _parseNumber(_fuelPriceController.text)!,
-      );
+      _result = result;
     });
 
     FocusScope.of(context).unfocus();
+
+    final now = DateTime.now();
+
+    final historyItem = CalculationHistoryItem(
+      id: now.microsecondsSinceEpoch.toString(),
+      type: CalculationType.fuel,
+      monthlyCost: result.monthlyCost,
+      yearlyCost: result.yearlyCost,
+      summary:
+          '${_distanceController.text.trim()} km · '
+          '${_daysController.text.trim()} Tage · '
+          '${_consumptionController.text.trim()} l/100 km',
+      createdAt: now,
+    );
+
+    try {
+      await _historyStorage.add(historyItem);
+
+      if (!mounted) {
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Berechnung im Verlauf gespeichert.')),
+      );
+    } catch (_) {
+      if (!mounted) {
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Die Berechnung konnte nicht gespeichert werden.'),
+        ),
+      );
+    }
   }
 
   String _formatCurrency(double value) {
