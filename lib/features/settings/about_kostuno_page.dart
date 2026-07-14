@@ -7,8 +7,8 @@ import 'package:url_launcher/url_launcher.dart';
 abstract final class KostunoLinks {
   static final Uri support = Uri(scheme: 'mailto', path: 'support@kostuno.de');
   static final Uri website = Uri.parse('https://kostuno.de');
-  static final Uri privacy = Uri.parse('https://kostuno.de/datenschutz');
-  static final Uri imprint = Uri.parse('https://kostuno.de/impressum');
+  static final Uri privacy = Uri.parse('https://kostuno.de/datenschutz/');
+  static final Uri imprint = Uri.parse('https://kostuno.de/impressum/');
 }
 
 class AboutKostunoPage extends StatefulWidget {
@@ -30,15 +30,12 @@ class _AboutKostunoPageState extends State<AboutKostunoPage> {
     _packageInfo = (widget.packageInfoLoader ?? PackageInfo.fromPlatform)();
   }
 
-  Future<void> _contactSupport() async {
+  Future<void> _openExternal(Uri uri, {required String failureMessage}) async {
     try {
       final launcher = widget.uriLauncher;
       final launched = launcher == null
-          ? await launchUrl(
-              KostunoLinks.support,
-              mode: LaunchMode.externalApplication,
-            )
-          : await launcher(KostunoLinks.support);
+          ? await launchUrl(uri, mode: LaunchMode.externalApplication)
+          : await launcher(uri);
       if (launched || !mounted) {
         return;
       }
@@ -48,10 +45,20 @@ class _AboutKostunoPageState extends State<AboutKostunoPage> {
       }
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('E-Mail-App konnte nicht geöffnet werden.')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(failureMessage)));
   }
+
+  Future<void> _contactSupport() => _openExternal(
+    KostunoLinks.support,
+    failureMessage: 'E-Mail-App konnte nicht geöffnet werden.',
+  );
+
+  Future<void> _openWebPage(Uri uri) => _openExternal(
+    uri,
+    failureMessage: 'Die Webseite konnte nicht geöffnet werden.',
+  );
 
   Future<void> _showLicenses() async {
     PackageInfo? packageInfo;
@@ -100,20 +107,23 @@ class _AboutKostunoPageState extends State<AboutKostunoPage> {
             const SizedBox(height: AppSpacing.section),
             const _SectionTitle(title: 'Online'),
             const SizedBox(height: AppSpacing.sm),
-            const _UnavailableTile(
+            _ExternalLinkTile(
               icon: Icons.language_outlined,
               title: 'Website',
+              onTap: () => _openWebPage(KostunoLinks.website),
             ),
             const SizedBox(height: AppSpacing.section),
             const _SectionTitle(title: 'Rechtliches'),
             const SizedBox(height: AppSpacing.sm),
-            const _UnavailableTile(
+            _ExternalLinkTile(
               icon: Icons.privacy_tip_outlined,
               title: 'Datenschutzerklärung',
+              onTap: () => _openWebPage(KostunoLinks.privacy),
             ),
-            const _UnavailableTile(
+            _ExternalLinkTile(
               icon: Icons.gavel_outlined,
               title: 'Impressum',
+              onTap: () => _openWebPage(KostunoLinks.imprint),
             ),
             ListTile(
               contentPadding: EdgeInsets.zero,
@@ -167,20 +177,25 @@ class _AboutHeader extends StatelessWidget {
   }
 }
 
-class _UnavailableTile extends StatelessWidget {
-  const _UnavailableTile({required this.icon, required this.title});
+class _ExternalLinkTile extends StatelessWidget {
+  const _ExternalLinkTile({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+  });
 
   final IconData icon;
   final String title;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      enabled: false,
       leading: Icon(icon),
       title: Text(title),
-      subtitle: const Text('Noch nicht verfügbar'),
+      trailing: const Icon(Icons.open_in_new),
+      onTap: onTap,
     );
   }
 }

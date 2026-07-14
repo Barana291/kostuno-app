@@ -82,21 +82,51 @@ void main() {
     expect(find.text('support@kostuno.de'), findsOneWidget);
   });
 
-  testWidgets('Online- und Rechtseinträge sind vorläufig deaktiviert', (
+  testWidgets('Webeinträge sind aktiviert und verwenden die korrekten URLs', (
     tester,
   ) async {
-    await pumpSettings(tester);
+    final openedUris = <Uri>[];
+    await pumpSettings(
+      tester,
+      uriLauncher: (uri) async {
+        openedUris.add(uri);
+        return true;
+      },
+    );
     await openAbout(tester);
-    await reveal(tester, 'Open-Source-Lizenzen');
 
     for (final title in ['Website', 'Datenschutzerklärung', 'Impressum']) {
+      await reveal(tester, title);
       final tile = tester.widget<ListTile>(
         find.ancestor(of: find.text(title), matching: find.byType(ListTile)),
       );
-      expect(tile.enabled, isFalse);
-      expect(tile.onTap, isNull);
+      expect(tile.enabled, isTrue);
+      expect(tile.onTap, isNotNull);
+      await tester.tap(find.text(title));
+      await tester.pump();
     }
-    expect(find.text('Noch nicht verfügbar'), findsNWidgets(3));
+    expect(find.text('Noch nicht verfügbar'), findsNothing);
+    expect(openedUris, [
+      Uri.parse('https://kostuno.de'),
+      Uri.parse('https://kostuno.de/datenschutz/'),
+      Uri.parse('https://kostuno.de/impressum/'),
+    ]);
+  });
+
+  testWidgets('Fehler beim Öffnen einer Webseite zeigt eine Snackbar', (
+    tester,
+  ) async {
+    await pumpSettings(tester, uriLauncher: (_) async => false);
+    await openAbout(tester);
+    await reveal(tester, 'Datenschutzerklärung');
+
+    await tester.tap(find.text('Datenschutzerklärung'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Die Webseite konnte nicht geöffnet werden.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Support bleibt funktionsfähig', (tester) async {
