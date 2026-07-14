@@ -6,16 +6,17 @@ HeatingCostResult calculateHeatingCost({
   required double monthlyBasePrice,
   double? livingAreaSquareMeters,
 }) {
-  if (yearlyConsumptionKwh <= 0) {
+  if (!yearlyConsumptionKwh.isFinite || yearlyConsumptionKwh <= 0) {
     throw ArgumentError('Der Jahresverbrauch muss größer als 0 sein.');
   }
-  if (energyPricePerKwh <= 0) {
+  if (!energyPricePerKwh.isFinite || energyPricePerKwh <= 0) {
     throw ArgumentError('Der Energiepreis muss größer als 0 sein.');
   }
-  if (monthlyBasePrice < 0) {
+  if (!monthlyBasePrice.isFinite || monthlyBasePrice < 0) {
     throw ArgumentError('Der Grundpreis darf nicht negativ sein.');
   }
-  if (livingAreaSquareMeters != null && livingAreaSquareMeters <= 0) {
+  if (livingAreaSquareMeters != null &&
+      (!livingAreaSquareMeters.isFinite || livingAreaSquareMeters <= 0)) {
     throw ArgumentError('Die Wohnfläche muss größer als 0 sein.');
   }
 

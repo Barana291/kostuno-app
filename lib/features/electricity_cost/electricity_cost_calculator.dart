@@ -6,21 +6,21 @@ ElectricityCostResult calculateElectricityCost({
   required double daysPerWeek,
   required double pricePerKwh,
 }) {
-  if (powerWatts <= 0) {
+  if (!powerWatts.isFinite || powerWatts <= 0) {
     throw ArgumentError('Die Leistung muss größer als 0 sein.');
   }
 
-  if (hoursPerDay <= 0 || hoursPerDay > 24) {
+  if (!hoursPerDay.isFinite || hoursPerDay <= 0 || hoursPerDay > 24) {
     throw ArgumentError(
       'Die Nutzungsdauer muss zwischen 0 und 24 Stunden liegen.',
     );
   }
 
-  if (daysPerWeek <= 0 || daysPerWeek > 7) {
+  if (!daysPerWeek.isFinite || daysPerWeek <= 0 || daysPerWeek > 7) {
     throw ArgumentError('Die Nutzungstage müssen zwischen 1 und 7 liegen.');
   }
 
-  if (pricePerKwh <= 0) {
+  if (!pricePerKwh.isFinite || pricePerKwh <= 0) {
     throw ArgumentError('Der Strompreis muss größer als 0 sein.');
   }
 

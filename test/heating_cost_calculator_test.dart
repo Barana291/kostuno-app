@@ -30,6 +30,14 @@ void main() {
     test('lehnt ungültige Eingaben ab', () {
       expect(
         () => calculateHeatingCost(
+          yearlyConsumptionKwh: double.infinity,
+          energyPricePerKwh: 0.12,
+          monthlyBasePrice: 15,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => calculateHeatingCost(
           yearlyConsumptionKwh: 0,
           energyPricePerKwh: 0.12,
           monthlyBasePrice: 15,

@@ -18,7 +18,7 @@ SubscriptionCostResult calculateSubscriptionCosts(
   var monthlyCost = 0.0;
 
   for (final subscription in subscriptions) {
-    if (subscription.amount < 0) {
+    if (!subscription.amount.isFinite || subscription.amount < 0) {
       throw ArgumentError(
         'Der Preis eines Abonnements darf nicht negativ sein.',
       );

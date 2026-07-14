@@ -69,7 +69,7 @@ class _FuelCostPageState extends State<FuelCostPage> {
   String? _validatePositiveNumber(String? value) {
     final number = _parseNumber(value ?? '');
 
-    if (number == null || number <= 0) {
+    if (number == null || !number.isFinite || number <= 0) {
       return 'Bitte einen gültigen Wert eingeben.';
     }
 
@@ -79,7 +79,7 @@ class _FuelCostPageState extends State<FuelCostPage> {
   String? _validateDays(String? value) {
     final number = _parseNumber(value ?? '');
 
-    if (number == null || number < 1 || number > 7) {
+    if (number == null || !number.isFinite || number < 1 || number > 7) {
       return 'Bitte einen Wert zwischen 1 und 7 eingeben.';
     }
 

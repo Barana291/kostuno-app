@@ -6,19 +6,19 @@ FuelCostResult calculateFuelCost({
   required double consumptionLitersPer100Km,
   required double fuelPricePerLiter,
 }) {
-  if (oneWayDistanceKm <= 0) {
+  if (!oneWayDistanceKm.isFinite || oneWayDistanceKm <= 0) {
     throw ArgumentError('Die Entfernung muss größer als 0 sein.');
   }
 
-  if (daysPerWeek <= 0 || daysPerWeek > 7) {
+  if (!daysPerWeek.isFinite || daysPerWeek <= 0 || daysPerWeek > 7) {
     throw ArgumentError('Die Fahrtage müssen zwischen 1 und 7 liegen.');
   }
 
-  if (consumptionLitersPer100Km <= 0) {
+  if (!consumptionLitersPer100Km.isFinite || consumptionLitersPer100Km <= 0) {
     throw ArgumentError('Der Verbrauch muss größer als 0 sein.');
   }
 
-  if (fuelPricePerLiter <= 0) {
+  if (!fuelPricePerLiter.isFinite || fuelPricePerLiter <= 0) {
     throw ArgumentError('Der Kraftstoffpreis muss größer als 0 sein.');
   }
 

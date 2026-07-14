@@ -106,7 +106,7 @@ class _SubscriptionCostPageState extends State<SubscriptionCostPage> {
   String? _validateAmount(String? value) {
     final amount = _parseNumber(value ?? '');
 
-    if (amount == null || amount <= 0) {
+    if (amount == null || !amount.isFinite || amount <= 0) {
       return 'Bitte einen gültigen Preis eingeben.';
     }
 

@@ -66,7 +66,7 @@ class _HeatingCostPageState extends State<HeatingCostPage> {
 
   String? _validatePositiveNumber(String? value) {
     final number = _parseNumber(value ?? '');
-    if (number == null || number <= 0) {
+    if (number == null || !number.isFinite || number <= 0) {
       return 'Bitte einen Wert größer als 0 eingeben.';
     }
     return null;
@@ -74,7 +74,7 @@ class _HeatingCostPageState extends State<HeatingCostPage> {
 
   String? _validateBasePrice(String? value) {
     final number = _parseNumber(value ?? '');
-    if (number == null || number < 0) {
+    if (number == null || !number.isFinite || number < 0) {
       return 'Bitte einen Wert ab 0 eingeben.';
     }
     return null;
