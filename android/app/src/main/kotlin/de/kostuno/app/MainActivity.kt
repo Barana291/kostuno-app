@@ -1,4 +1,4 @@
-package de.pierrevetter.kostencheck
+package de.kostuno.app
 
 import io.flutter.embedding.android.FlutterActivity
 

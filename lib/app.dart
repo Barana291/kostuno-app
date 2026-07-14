@@ -38,7 +38,7 @@ class _KostenCheckAppState extends State<KostenCheckApp> {
       child: ListenableBuilder(
         listenable: _themeController,
         builder: (context, child) => MaterialApp(
-          title: 'KostenCheck',
+          title: 'Kostuno',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,

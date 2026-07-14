@@ -108,7 +108,7 @@ class _SettingsPageState extends State<SettingsPage> {
             const AppPageHeader(
               title: 'App und Daten',
               description:
-                  'Verwalte die lokal gespeicherten Inhalte von KostenCheck.',
+                  'Verwalte die lokal gespeicherten Inhalte von Kostuno.',
             ),
             const SizedBox(height: AppSpacing.section),
             const _SectionTitle(title: 'Darstellung'),
@@ -170,7 +170,7 @@ class _SettingsPageState extends State<SettingsPage> {
               child: ListTile(
                 contentPadding: EdgeInsets.all(AppSpacing.lg),
                 leading: AppIconBadge(icon: Icons.info_outline),
-                title: Text('KostenCheck'),
+                title: Text('Kostuno'),
                 subtitle: Text('Berechne und verwalte deine Alltagskosten.'),
               ),
             ),

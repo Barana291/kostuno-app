@@ -19,7 +19,7 @@ class HomePage extends StatelessWidget {
     final heatingColors = CalculatorColors.heating(brightness);
     final subscriptionColors = CalculatorColors.subscription(brightness);
     return Scaffold(
-      appBar: AppBar(title: const Text('KostenCheck')),
+      appBar: AppBar(title: const Text('Kostuno')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(
