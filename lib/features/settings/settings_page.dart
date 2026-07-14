@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:kostencheck/core/theme/app_spacing.dart';
+import 'package:kostencheck/core/theme/app_theme_controller.dart';
 import 'package:kostencheck/core/widgets/app_icon_badge.dart';
 import 'package:kostencheck/core/widgets/app_page_header.dart';
 import 'package:kostencheck/features/history/calculation_history_storage.dart';
@@ -13,10 +14,6 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  final SubscriptionStorage _subscriptionStorage = SubscriptionStorage();
-
-  final CalculationHistoryStorage _historyStorage = CalculationHistoryStorage();
-
   bool _isDeleting = false;
 
   Future<void> _deleteAllData() async {
@@ -61,8 +58,8 @@ class _SettingsPageState extends State<SettingsPage> {
 
     try {
       await Future.wait([
-        _subscriptionStorage.clear(),
-        _historyStorage.clear(),
+        SubscriptionStorage().clear(),
+        CalculationHistoryStorage().clear(),
       ]);
 
       if (!mounted) {
@@ -113,6 +110,10 @@ class _SettingsPageState extends State<SettingsPage> {
               description:
                   'Verwalte die lokal gespeicherten Inhalte von KostenCheck.',
             ),
+            const SizedBox(height: AppSpacing.section),
+            const _SectionTitle(title: 'Darstellung'),
+            const SizedBox(height: AppSpacing.md),
+            const _ThemeModeSelector(),
             const SizedBox(height: AppSpacing.section),
             const _SectionTitle(title: 'Daten'),
             const SizedBox(height: AppSpacing.md),
@@ -174,6 +175,45 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ThemeModeSelector extends StatelessWidget {
+  const _ThemeModeSelector();
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = AppThemeScope.of(context);
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: SegmentedButton<ThemeMode>(
+          segments: const [
+            ButtonSegment(
+              value: ThemeMode.system,
+              icon: Icon(Icons.settings_brightness_outlined),
+              label: Text('Systemstandard'),
+            ),
+            ButtonSegment(
+              value: ThemeMode.light,
+              icon: Icon(Icons.light_mode_outlined),
+              label: Text('Hell'),
+            ),
+            ButtonSegment(
+              value: ThemeMode.dark,
+              icon: Icon(Icons.dark_mode_outlined),
+              label: Text('Dunkel'),
+            ),
+          ],
+          selected: {controller.themeMode},
+          onSelectionChanged: (selection) {
+            controller.setThemeMode(selection.single);
+          },
+          showSelectedIcon: false,
         ),
       ),
     );
