@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:kostencheck/core/formatters/number_formatters.dart'
     as number_formatters;
 import 'package:kostencheck/core/theme/app_spacing.dart';
+import 'package:kostencheck/core/theme/calculator_colors.dart';
 import 'package:kostencheck/core/widgets/app_empty_state.dart';
 import 'package:kostencheck/core/widgets/app_icon_badge.dart';
 import 'package:kostencheck/features/electricity_cost/electricity_cost_page.dart';
@@ -284,6 +285,13 @@ class _HistoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    final badgeColors = switch (item.type) {
+      CalculationType.fuel => CalculatorColors.fuel(brightness),
+      CalculationType.electricity => CalculatorColors.electricity(brightness),
+      CalculationType.heating => CalculatorColors.heating(brightness),
+    };
+
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -300,7 +308,12 @@ class _HistoryCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  AppIconBadge(icon: icon),
+                  AppIconBadge(
+                    key: Key('history-badge-${item.id}'),
+                    icon: icon,
+                    backgroundColor: badgeColors.background,
+                    foregroundColor: badgeColors.foreground,
+                  ),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Column(

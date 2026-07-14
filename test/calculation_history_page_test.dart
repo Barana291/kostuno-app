@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kostencheck/core/theme/app_theme.dart';
+import 'package:kostencheck/core/theme/calculator_colors.dart';
 import 'package:kostencheck/features/electricity_cost/electricity_cost_page.dart';
 import 'package:kostencheck/features/fuel_cost/fuel_cost_page.dart';
 import 'package:kostencheck/features/heating_cost/heating_cost_page.dart';
@@ -27,14 +28,18 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  CalculationHistoryItem itemWith(CalculationInputs inputs, {String? label}) {
+  CalculationHistoryItem itemWith(
+    CalculationInputs inputs, {
+    String? label,
+    String id = 'entry',
+  }) {
     final type = switch (inputs) {
       FuelCalculationInputs() => CalculationType.fuel,
       ElectricityCalculationInputs() => CalculationType.electricity,
       HeatingCalculationInputs() => CalculationType.heating,
     };
     return CalculationHistoryItem(
-      id: 'entry',
+      id: id,
       type: type,
       monthlyCost: 100,
       yearlyCost: 1200,
@@ -192,5 +197,67 @@ void main() {
     expect(find.text('Verlauf löschen?'), findsOneWidget);
     expect(find.text('Abbrechen'), findsOneWidget);
     expect(find.text('Löschen'), findsOneWidget);
+  });
+
+  testWidgets('Typ-Icons verwenden die semantischen Rechnerfarben', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final items = [
+      itemWith(
+        const FuelCalculationInputs(
+          oneWayDistanceKm: 10,
+          daysPerWeek: 5,
+          consumptionLitersPer100Km: 7,
+          fuelPricePerLiter: 1.8,
+        ),
+        id: 'fuel',
+      ),
+      itemWith(
+        const ElectricityCalculationInputs(
+          powerWatts: 1000,
+          hoursPerDay: 2,
+          daysPerWeek: 7,
+          pricePerKwh: 0.4,
+        ),
+        id: 'electricity',
+      ),
+      itemWith(
+        const HeatingCalculationInputs(
+          yearlyConsumptionKwh: 18000,
+          energyPricePerKwh: 0.12,
+          monthlyBasePrice: 15,
+        ),
+        id: 'heating',
+      ),
+    ];
+    for (final item in items) {
+      await CalculationHistoryStorage().add(item);
+    }
+    await tester.pumpWidget(
+      MaterialApp(theme: AppTheme.light, home: const CalculationHistoryPage()),
+    );
+    await tester.pumpAndSettle();
+
+    final expected = {
+      'fuel': CalculatorColors.fuel(Brightness.light),
+      'electricity': CalculatorColors.electricity(Brightness.light),
+      'heating': CalculatorColors.heating(Brightness.light),
+    };
+    for (final entry in expected.entries) {
+      final badge = find.byKey(Key('history-badge-${entry.key}'));
+      final decoration = tester.widget<DecoratedBox>(
+        find.descendant(of: badge, matching: find.byType(DecoratedBox)),
+      );
+      final icon = tester.widget<Icon>(
+        find.descendant(of: badge, matching: find.byType(Icon)),
+      );
+      expect(
+        (decoration.decoration as BoxDecoration).color,
+        entry.value.background,
+      );
+      expect(icon.color, entry.value.foreground);
+    }
   });
 }
