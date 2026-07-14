@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:kostencheck/core/theme/app_spacing.dart';
 import 'package:kostencheck/core/theme/calculator_colors.dart';
 import 'package:kostencheck/core/widgets/app_icon_badge.dart';
-import 'package:kostencheck/core/widgets/app_page_header.dart';
 import 'package:kostencheck/features/electricity_cost/electricity_cost_page.dart';
 import 'package:kostencheck/features/fuel_cost/fuel_cost_page.dart';
 import 'package:kostencheck/features/heating_cost/heating_cost_page.dart';
+import 'package:kostencheck/features/home/widgets/kostuno_header.dart';
 import 'package:kostencheck/features/subscription_cost/subscription_cost_page.dart';
 
 class HomePage extends StatelessWidget {
@@ -19,7 +19,6 @@ class HomePage extends StatelessWidget {
     final heatingColors = CalculatorColors.heating(brightness);
     final subscriptionColors = CalculatorColors.subscription(brightness);
     return Scaffold(
-      appBar: AppBar(title: const Text('Kostuno')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(
@@ -29,11 +28,7 @@ class HomePage extends StatelessWidget {
             AppSpacing.section,
           ),
           children: [
-            const AppPageHeader(
-              title: 'Kosten einfach verstehen',
-              description:
-                  'Wähle einen Rechner und erhalte einen klaren Überblick.',
-            ),
+            const KostunoHeader(),
             const SizedBox(height: AppSpacing.xxl),
             _CalculatorCard(
               key: const Key('calculator-card-fuel'),
