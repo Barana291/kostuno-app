@@ -1,7 +1,43 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+val keyPropertiesFile = rootProject.file("key.properties")
+if (!keyPropertiesFile.isFile) {
+    throw GradleException(
+        "android/key.properties fehlt. Release-Build ohne Upload-Key abgebrochen."
+    )
+}
+
+val keyProperties = Properties().apply {
+    keyPropertiesFile.inputStream().use { load(it) }
+}
+
+fun requiredSigningProperty(name: String): String =
+    keyProperties.getProperty(name)?.takeIf { it.isNotBlank() }
+        ?: throw GradleException(
+            "Erforderlicher Signaturwert '$name' fehlt in android/key.properties."
+        )
+
+val releaseStoreFile = rootProject.file(requiredSigningProperty("storeFile"))
+if (!releaseStoreFile.isFile) {
+    throw GradleException(
+        "Der in android/key.properties referenzierte Keystore wurde nicht gefunden."
+    )
+}
+
+val releaseStorePassword = requiredSigningProperty("storePassword")
+val releaseKeyAlias = requiredSigningProperty("keyAlias")
+val releaseKeyPassword = requiredSigningProperty("keyPassword")
+
+if (releaseKeyAlias != "kostuno-upload") {
+    throw GradleException(
+        "Der konfigurierte keyAlias entspricht nicht dem erwarteten Upload-Key-Alias."
+    )
 }
 
 android {
@@ -25,11 +61,18 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            storeFile = releaseStoreFile
+            storePassword = releaseStorePassword
+            keyAlias = releaseKeyAlias
+            keyPassword = releaseKeyPassword
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }
