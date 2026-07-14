@@ -145,6 +145,30 @@ class _SubscriptionCostPageState extends State<SubscriptionCostPage> {
     await _saveSubscriptions();
   }
 
+  Future<void> _editSubscription(int index) async {
+    final subscription = _subscriptions[index];
+
+    final editedSubscription = await showDialog<SubscriptionItem>(
+      context: context,
+      builder: (context) => _EditSubscriptionDialog(
+        subscription: subscription,
+        validateName: _validateName,
+        validateAmount: _validateAmount,
+        parseNumber: _parseNumber,
+      ),
+    );
+
+    if (editedSubscription == null || !mounted) {
+      return;
+    }
+
+    setState(() {
+      _subscriptions[index] = editedSubscription;
+    });
+
+    await _saveSubscriptions();
+  }
+
   String _billingCycleLabel(BillingCycle cycle) {
     return switch (cycle) {
       BillingCycle.monthly => 'monatlich',
@@ -298,6 +322,7 @@ class _SubscriptionCostPageState extends State<SubscriptionCostPage> {
                       Padding(
                         padding: const EdgeInsets.only(bottom: AppSpacing.md),
                         child: _SubscriptionCard(
+                          key: Key('subscription-card-$index'),
                           subscription: _subscriptions[index],
                           formattedAmount: formatCurrency(
                             _subscriptions[index].amount,
@@ -311,6 +336,9 @@ class _SubscriptionCostPageState extends State<SubscriptionCostPage> {
                           onDelete: () {
                             _removeSubscription(index);
                           },
+                          onTap: () {
+                            _editSubscription(index);
+                          },
                         ),
                       ),
                 ],
@@ -320,13 +348,139 @@ class _SubscriptionCostPageState extends State<SubscriptionCostPage> {
   }
 }
 
+class _EditSubscriptionDialog extends StatefulWidget {
+  const _EditSubscriptionDialog({
+    required this.subscription,
+    required this.validateName,
+    required this.validateAmount,
+    required this.parseNumber,
+  });
+
+  final SubscriptionItem subscription;
+  final FormFieldValidator<String> validateName;
+  final FormFieldValidator<String> validateAmount;
+  final double? Function(String) parseNumber;
+
+  @override
+  State<_EditSubscriptionDialog> createState() =>
+      _EditSubscriptionDialogState();
+}
+
+class _EditSubscriptionDialogState extends State<_EditSubscriptionDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _nameController;
+  late final TextEditingController _amountController;
+  late BillingCycle _billingCycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.subscription.name);
+    _amountController = TextEditingController(
+      text: widget.subscription.amount.toString().replaceAll('.', ','),
+    );
+    _billingCycle = widget.subscription.billingCycle;
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _amountController.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    Navigator.of(context).pop(
+      SubscriptionItem(
+        name: _nameController.text.trim(),
+        amount: widget.parseNumber(_amountController.text)!,
+        billingCycle: _billingCycle,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Abo bearbeiten'),
+      content: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextFormField(
+                key: const Key('edit-subscription-name'),
+                controller: _nameController,
+                validator: widget.validateName,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(labelText: 'Name'),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              TextFormField(
+                key: const Key('edit-subscription-amount'),
+                controller: _amountController,
+                validator: widget.validateAmount,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: const InputDecoration(
+                  labelText: 'Preis',
+                  suffixText: '€',
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              Text('Abrechnung', style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: AppSpacing.sm),
+              SegmentedButton<BillingCycle>(
+                expandedInsets: EdgeInsets.zero,
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(
+                    value: BillingCycle.monthly,
+                    label: Text('Monatlich'),
+                  ),
+                  ButtonSegment(
+                    value: BillingCycle.yearly,
+                    label: Text('Jährlich'),
+                  ),
+                ],
+                selected: {_billingCycle},
+                onSelectionChanged: (selection) {
+                  setState(() {
+                    _billingCycle = selection.single;
+                  });
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Abbrechen'),
+        ),
+        FilledButton(onPressed: _save, child: const Text('Speichern')),
+      ],
+    );
+  }
+}
+
 class _SubscriptionCard extends StatelessWidget {
   const _SubscriptionCard({
+    super.key,
     required this.subscription,
     required this.formattedAmount,
     required this.billingCycleLabel,
     required this.monthlyEquivalent,
     required this.onDelete,
+    required this.onTap,
   });
 
   final SubscriptionItem subscription;
@@ -334,6 +488,7 @@ class _SubscriptionCard extends StatelessWidget {
   final String billingCycleLabel;
   final String monthlyEquivalent;
   final VoidCallback onDelete;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -341,6 +496,7 @@ class _SubscriptionCard extends StatelessWidget {
 
     return Card(
       child: ListTile(
+        onTap: onTap,
         contentPadding: const EdgeInsets.fromLTRB(
           AppSpacing.lg,
           AppSpacing.sm,

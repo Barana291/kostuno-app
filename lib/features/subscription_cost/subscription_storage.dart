@@ -5,10 +5,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 class SubscriptionStorage {
   static const String _storageKey = 'subscriptions_v1';
 
-  final SharedPreferencesAsync _preferences = SharedPreferencesAsync();
-
   Future<List<SubscriptionItem>> load() async {
-    final encodedSubscriptions = await _preferences.getString(_storageKey);
+    final preferences = await SharedPreferences.getInstance();
+    final encodedSubscriptions = preferences.getString(_storageKey);
 
     if (encodedSubscriptions == null || encodedSubscriptions.isEmpty) {
       return [];
@@ -42,10 +41,12 @@ class SubscriptionStorage {
       subscriptions.map((subscription) => subscription.toJson()).toList(),
     );
 
-    await _preferences.setString(_storageKey, encodedSubscriptions);
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(_storageKey, encodedSubscriptions);
   }
 
   Future<void> clear() async {
-    await _preferences.remove(_storageKey);
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.remove(_storageKey);
   }
 }
