@@ -51,5 +51,42 @@ void main() {
       expect(restored.type, CalculationType.heating);
       expect(restored.title, 'Heizkosten');
     });
+
+    test('serialisiert und lädt strukturierte Eingabedaten', () {
+      final original = CalculationHistoryItem(
+        id: 'inputs',
+        type: CalculationType.fuel,
+        monthlyCost: 100,
+        yearlyCost: 1200,
+        summary: 'Zusammenfassung',
+        createdAt: DateTime(2026, 7, 14),
+        inputs: const FuelCalculationInputs(
+          oneWayDistanceKm: 25,
+          daysPerWeek: 5,
+          consumptionLitersPer100Km: 7.2,
+          fuelPricePerLiter: 1.75,
+        ),
+      );
+      final restored = CalculationHistoryItem.fromJson(original.toJson());
+      final inputs = restored.inputs as FuelCalculationInputs;
+      expect(inputs.oneWayDistanceKm, 25);
+      expect(inputs.daysPerWeek, 5);
+      expect(inputs.consumptionLitersPer100Km, 7.2);
+      expect(inputs.fuelPricePerLiter, 1.75);
+    });
+
+    test('lädt alte Einträge ohne Eingabedaten weiterhin', () {
+      final restored = CalculationHistoryItem.fromJson({
+        'id': 'legacy',
+        'type': 'electricity',
+        'monthlyCost': 20,
+        'yearlyCost': 240,
+        'summary': 'Alter Eintrag',
+        'createdAt': '2026-01-01T12:00:00.000',
+      });
+      expect(restored.type, CalculationType.electricity);
+      expect(restored.title, 'Stromkosten');
+      expect(restored.inputs, isNull);
+    });
   });
 }

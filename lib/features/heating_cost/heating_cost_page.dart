@@ -11,7 +11,9 @@ import 'package:kostencheck/features/history/calculation_history_item.dart';
 import 'package:kostencheck/features/history/calculation_history_storage.dart';
 
 class HeatingCostPage extends StatefulWidget {
-  const HeatingCostPage({super.key});
+  const HeatingCostPage({this.initialValues, super.key});
+
+  final HeatingCalculationInputs? initialValues;
 
   @override
   State<HeatingCostPage> createState() => _HeatingCostPageState();
@@ -19,13 +21,31 @@ class HeatingCostPage extends StatefulWidget {
 
 class _HeatingCostPageState extends State<HeatingCostPage> {
   final _formKey = GlobalKey<FormState>();
-  final _consumptionController = TextEditingController();
-  final _energyPriceController = TextEditingController();
-  final _basePriceController = TextEditingController();
-  final _livingAreaController = TextEditingController();
+  late final TextEditingController _consumptionController;
+  late final TextEditingController _energyPriceController;
+  late final TextEditingController _basePriceController;
+  late final TextEditingController _livingAreaController;
   final _historyStorage = CalculationHistoryStorage();
 
   HeatingCostResult? _result;
+
+  @override
+  void initState() {
+    super.initState();
+    final values = widget.initialValues;
+    _consumptionController = TextEditingController(
+      text: values?.yearlyConsumptionKwh.toString() ?? '',
+    );
+    _energyPriceController = TextEditingController(
+      text: values?.energyPricePerKwh.toString() ?? '',
+    );
+    _basePriceController = TextEditingController(
+      text: values?.monthlyBasePrice.toString() ?? '',
+    );
+    _livingAreaController = TextEditingController(
+      text: values?.livingAreaSquareMeters?.toString() ?? '',
+    );
+  }
 
   @override
   void dispose() {
@@ -94,6 +114,14 @@ class _HeatingCostPageState extends State<HeatingCostPage> {
           '${_consumptionController.text.trim()} kWh/Jahr · '
           '${_energyPriceController.text.trim()} €/kWh$areaSummary',
       createdAt: now,
+      inputs: HeatingCalculationInputs(
+        yearlyConsumptionKwh: _parseNumber(_consumptionController.text)!,
+        energyPricePerKwh: _parseNumber(_energyPriceController.text)!,
+        monthlyBasePrice: _parseNumber(_basePriceController.text)!,
+        livingAreaSquareMeters: livingAreaText.isEmpty
+            ? null
+            : _parseNumber(livingAreaText),
+      ),
     );
 
     try {

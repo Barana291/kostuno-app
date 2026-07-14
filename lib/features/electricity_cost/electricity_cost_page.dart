@@ -11,7 +11,9 @@ import 'package:kostencheck/features/history/calculation_history_item.dart';
 import 'package:kostencheck/features/history/calculation_history_storage.dart';
 
 class ElectricityCostPage extends StatefulWidget {
-  const ElectricityCostPage({super.key});
+  const ElectricityCostPage({this.initialValues, super.key});
+
+  final ElectricityCalculationInputs? initialValues;
 
   @override
   State<ElectricityCostPage> createState() => _ElectricityCostPageState();
@@ -20,13 +22,31 @@ class ElectricityCostPage extends StatefulWidget {
 class _ElectricityCostPageState extends State<ElectricityCostPage> {
   final _formKey = GlobalKey<FormState>();
 
-  final _powerController = TextEditingController();
-  final _hoursController = TextEditingController();
-  final _daysController = TextEditingController();
-  final _priceController = TextEditingController();
+  late final TextEditingController _powerController;
+  late final TextEditingController _hoursController;
+  late final TextEditingController _daysController;
+  late final TextEditingController _priceController;
   final CalculationHistoryStorage _historyStorage = CalculationHistoryStorage();
 
   ElectricityCostResult? _result;
+
+  @override
+  void initState() {
+    super.initState();
+    final values = widget.initialValues;
+    _powerController = TextEditingController(
+      text: values?.powerWatts.toString() ?? '',
+    );
+    _hoursController = TextEditingController(
+      text: values?.hoursPerDay.toString() ?? '',
+    );
+    _daysController = TextEditingController(
+      text: values?.daysPerWeek.toString() ?? '',
+    );
+    _priceController = TextEditingController(
+      text: values?.pricePerKwh.toString() ?? '',
+    );
+  }
 
   @override
   void dispose() {
@@ -107,6 +127,12 @@ class _ElectricityCostPageState extends State<ElectricityCostPage> {
           '${_daysController.text.trim()} Tage/Woche · '
           '${_priceController.text.trim()} €/kWh',
       createdAt: now,
+      inputs: ElectricityCalculationInputs(
+        powerWatts: powerWatts,
+        hoursPerDay: hoursPerDay,
+        daysPerWeek: daysPerWeek,
+        pricePerKwh: pricePerKwh,
+      ),
     );
 
     try {

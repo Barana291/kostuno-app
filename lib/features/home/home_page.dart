@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:kostencheck/core/theme/app_spacing.dart';
+import 'package:kostencheck/core/theme/calculator_colors.dart';
 import 'package:kostencheck/core/widgets/app_icon_badge.dart';
 import 'package:kostencheck/core/widgets/app_page_header.dart';
 import 'package:kostencheck/features/electricity_cost/electricity_cost_page.dart';
@@ -12,6 +13,11 @@ class HomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    final fuelColors = CalculatorColors.fuel(brightness);
+    final electricityColors = CalculatorColors.electricity(brightness);
+    final heatingColors = CalculatorColors.heating(brightness);
+    final subscriptionColors = CalculatorColors.subscription(brightness);
     return Scaffold(
       appBar: AppBar(title: const Text('KostenCheck')),
       body: SafeArea(
@@ -32,10 +38,11 @@ class HomePage extends StatelessWidget {
             _CalculatorCard(
               key: const Key('calculator-card-fuel'),
               icon: Icons.directions_car_outlined,
+              badgeKey: const Key('calculator-badge-fuel'),
               title: 'Fahrtkosten',
               description: 'Kraftstoffkosten für deine regelmäßigen Fahrten',
-              backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-              foregroundColor: Theme.of(context).colorScheme.onPrimaryContainer,
+              backgroundColor: fuelColors.background,
+              foregroundColor: fuelColors.foreground,
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(builder: (_) => const FuelCostPage()),
@@ -46,12 +53,11 @@ class HomePage extends StatelessWidget {
             _CalculatorCard(
               key: const Key('calculator-card-electricity'),
               icon: Icons.bolt_outlined,
+              badgeKey: const Key('calculator-badge-electricity'),
               title: 'Stromkosten',
               description: 'Verbrauch und Kosten einzelner Geräte',
-              backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
-              foregroundColor: Theme.of(
-                context,
-              ).colorScheme.onSecondaryContainer,
+              backgroundColor: electricityColors.background,
+              foregroundColor: electricityColors.foreground,
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
@@ -62,34 +68,34 @@ class HomePage extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.md),
             _CalculatorCard(
-              key: const Key('calculator-card-subscription'),
-              icon: Icons.subscriptions_outlined,
-              title: 'Abo-Kosten',
-              description: 'Laufende Abonnements und Gesamtkosten',
-              backgroundColor: Theme.of(context).colorScheme.tertiaryContainer,
-              foregroundColor: Theme.of(
-                context,
-              ).colorScheme.onTertiaryContainer,
+              key: const Key('calculator-card-heating'),
+              icon: Icons.thermostat_outlined,
+              badgeKey: const Key('calculator-badge-heating'),
+              title: 'Heizkosten',
+              description: 'Verbrauch, Grundpreis und Kosten pro Wohnfläche',
+              backgroundColor: heatingColors.background,
+              foregroundColor: heatingColors.foreground,
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => const SubscriptionCostPage(),
+                    builder: (_) => const HeatingCostPage(),
                   ),
                 );
               },
             ),
             const SizedBox(height: AppSpacing.md),
             _CalculatorCard(
-              key: const Key('calculator-card-heating'),
-              icon: Icons.thermostat_outlined,
-              title: 'Heizkosten',
-              description: 'Verbrauch, Grundpreis und Kosten pro Wohnfläche',
-              backgroundColor: Theme.of(context).colorScheme.errorContainer,
-              foregroundColor: Theme.of(context).colorScheme.onErrorContainer,
+              key: const Key('calculator-card-subscription'),
+              icon: Icons.subscriptions_outlined,
+              badgeKey: const Key('calculator-badge-subscription'),
+              title: 'Abo-Kosten',
+              description: 'Laufende Abonnements und Gesamtkosten',
+              backgroundColor: subscriptionColors.background,
+              foregroundColor: subscriptionColors.foreground,
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => const HeatingCostPage(),
+                    builder: (_) => const SubscriptionCostPage(),
                   ),
                 );
               },
@@ -104,6 +110,7 @@ class HomePage extends StatelessWidget {
 class _CalculatorCard extends StatelessWidget {
   const _CalculatorCard({
     required this.icon,
+    required this.badgeKey,
     required this.title,
     required this.description,
     required this.backgroundColor,
@@ -113,6 +120,7 @@ class _CalculatorCard extends StatelessWidget {
   });
 
   final IconData icon;
+  final Key badgeKey;
   final String title;
   final String description;
   final Color backgroundColor;
@@ -132,6 +140,7 @@ class _CalculatorCard extends StatelessWidget {
           child: Row(
             children: [
               AppIconBadge(
+                key: badgeKey,
                 icon: icon,
                 backgroundColor: backgroundColor,
                 foregroundColor: foregroundColor,

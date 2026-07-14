@@ -35,8 +35,8 @@ void main() {
     const cardKeys = [
       Key('calculator-card-fuel'),
       Key('calculator-card-electricity'),
-      Key('calculator-card-subscription'),
       Key('calculator-card-heating'),
+      Key('calculator-card-subscription'),
     ];
 
     expect(find.text('Fahrtkosten'), findsOneWidget);
@@ -48,6 +48,24 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Heizkosten'), findsOneWidget);
+
+    final verticalPositions = cardKeys
+        .map((key) => tester.getTopLeft(find.byKey(key)).dy)
+        .toList();
+    expect(verticalPositions, orderedEquals([...verticalPositions]..sort()));
+
+    final badgeColors = ['fuel', 'electricity', 'heating', 'subscription'].map((
+      name,
+    ) {
+      final badge = tester.widget<DecoratedBox>(
+        find.descendant(
+          of: find.byKey(Key('calculator-badge-$name')),
+          matching: find.byType(DecoratedBox),
+        ),
+      );
+      return (badge.decoration as BoxDecoration).color;
+    }).toSet();
+    expect(badgeColors, hasLength(4));
 
     for (final key in cardKeys) {
       final card = find.byKey(key);

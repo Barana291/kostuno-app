@@ -4,6 +4,9 @@ import 'package:kostencheck/core/formatters/number_formatters.dart'
 import 'package:kostencheck/core/theme/app_spacing.dart';
 import 'package:kostencheck/core/widgets/app_empty_state.dart';
 import 'package:kostencheck/core/widgets/app_icon_badge.dart';
+import 'package:kostencheck/features/electricity_cost/electricity_cost_page.dart';
+import 'package:kostencheck/features/fuel_cost/fuel_cost_page.dart';
+import 'package:kostencheck/features/heating_cost/heating_cost_page.dart';
 import 'package:kostencheck/features/history/calculation_history_item.dart';
 import 'package:kostencheck/features/history/calculation_history_storage.dart';
 
@@ -67,9 +70,25 @@ class _CalculationHistoryPageState extends State<CalculationHistoryPage> {
         _items.removeWhere((historyItem) => historyItem.id == item.id);
       });
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Eintrag wurde gelöscht.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Eintrag gelöscht'),
+          action: SnackBarAction(
+            label: 'Rückgängig',
+            onPressed: () async {
+              await _storage.add(item);
+              if (!mounted) return;
+              setState(() {
+                _items.add(item);
+                _items.sort(
+                  (first, second) =>
+                      second.createdAt.compareTo(first.createdAt),
+                );
+              });
+            },
+          ),
+        ),
+      );
     } catch (_) {
       if (!mounted) {
         return;
@@ -154,6 +173,29 @@ class _CalculationHistoryPageState extends State<CalculationHistoryPage> {
     };
   }
 
+  void _openItem(CalculationHistoryItem item) {
+    final inputs = item.inputs;
+    if (inputs == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Für diesen älteren Eintrag sind keine Eingaben verfügbar.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    final page = switch (inputs) {
+      FuelCalculationInputs() => FuelCostPage(initialValues: inputs),
+      ElectricityCalculationInputs() => ElectricityCostPage(
+        initialValues: inputs,
+      ),
+      HeatingCalculationInputs() => HeatingCostPage(initialValues: inputs),
+    };
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -205,6 +247,7 @@ class _CalculationHistoryPageState extends State<CalculationHistoryPage> {
                     onDelete: () {
                       _removeItem(item);
                     },
+                    onTap: item.inputs == null ? null : () => _openItem(item),
                   );
                 },
               ),
@@ -221,6 +264,7 @@ class _HistoryCard extends StatelessWidget {
     required this.monthlyCost,
     required this.yearlyCost,
     required this.onDelete,
+    required this.onTap,
   });
 
   final CalculationHistoryItem item;
@@ -229,61 +273,69 @@ class _HistoryCard extends StatelessWidget {
   final String monthlyCost;
   final String yearlyCost;
   final VoidCallback onDelete;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          AppSpacing.lg,
-          AppSpacing.sm,
-          AppSpacing.lg,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                AppIconBadge(icon: icon),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        item.title,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        formattedDate,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.lg,
+            AppSpacing.sm,
+            AppSpacing.lg,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  AppIconBadge(icon: icon),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.title,
+                          style: Theme.of(context).textTheme.titleMedium,
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          formattedDate,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                IconButton(
-                  tooltip: 'Eintrag löschen',
-                  onPressed: onDelete,
-                  color: Theme.of(context).colorScheme.error,
-                  icon: const Icon(Icons.delete_outline_rounded),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              item.summary,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  IconButton(
+                    tooltip: 'Eintrag löschen',
+                    onPressed: onDelete,
+                    color: Theme.of(context).colorScheme.error,
+                    icon: const Icon(Icons.delete_outline_rounded),
+                  ),
+                ],
               ),
-            ),
-            const Divider(height: AppSpacing.xxl),
-            _HistoryResultRow(label: 'Pro Monat', value: monthlyCost),
-            _HistoryResultRow(label: 'Pro Jahr', value: yearlyCost),
-          ],
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                item.summary,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const Divider(height: AppSpacing.xxl),
+              _HistoryResultRow(label: 'Pro Monat', value: monthlyCost),
+              _HistoryResultRow(label: 'Pro Jahr', value: yearlyCost),
+            ],
+          ),
         ),
       ),
     );

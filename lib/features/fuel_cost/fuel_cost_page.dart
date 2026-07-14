@@ -11,7 +11,9 @@ import 'package:kostencheck/features/history/calculation_history_item.dart';
 import 'package:kostencheck/features/history/calculation_history_storage.dart';
 
 class FuelCostPage extends StatefulWidget {
-  const FuelCostPage({super.key});
+  const FuelCostPage({this.initialValues, super.key});
+
+  final FuelCalculationInputs? initialValues;
 
   @override
   State<FuelCostPage> createState() => _FuelCostPageState();
@@ -20,14 +22,32 @@ class FuelCostPage extends StatefulWidget {
 class _FuelCostPageState extends State<FuelCostPage> {
   final _formKey = GlobalKey<FormState>();
 
-  final _distanceController = TextEditingController();
-  final _daysController = TextEditingController();
-  final _consumptionController = TextEditingController();
-  final _fuelPriceController = TextEditingController();
+  late final TextEditingController _distanceController;
+  late final TextEditingController _daysController;
+  late final TextEditingController _consumptionController;
+  late final TextEditingController _fuelPriceController;
 
   final CalculationHistoryStorage _historyStorage = CalculationHistoryStorage();
 
   FuelCostResult? _result;
+
+  @override
+  void initState() {
+    super.initState();
+    final values = widget.initialValues;
+    _distanceController = TextEditingController(
+      text: values?.oneWayDistanceKm.toString() ?? '',
+    );
+    _daysController = TextEditingController(
+      text: values?.daysPerWeek.toString() ?? '',
+    );
+    _consumptionController = TextEditingController(
+      text: values?.consumptionLitersPer100Km.toString() ?? '',
+    );
+    _fuelPriceController = TextEditingController(
+      text: values?.fuelPricePerLiter.toString() ?? '',
+    );
+  }
 
   @override
   void dispose() {
@@ -97,6 +117,12 @@ class _FuelCostPageState extends State<FuelCostPage> {
           '${_daysController.text.trim()} Tage · '
           '${_consumptionController.text.trim()} l/100 km',
       createdAt: now,
+      inputs: FuelCalculationInputs(
+        oneWayDistanceKm: distance,
+        daysPerWeek: days,
+        consumptionLitersPer100Km: consumption,
+        fuelPricePerLiter: fuelPrice,
+      ),
     );
 
     try {
