@@ -7,10 +7,9 @@ class CalculationHistoryStorage {
   static const String _storageKey = 'calculation_history_v1';
   static const int _maximumItems = 50;
 
-  final SharedPreferencesAsync _preferences = SharedPreferencesAsync();
-
   Future<List<CalculationHistoryItem>> load() async {
-    final encodedHistory = await _preferences.getString(_storageKey);
+    final preferences = await SharedPreferences.getInstance();
+    final encodedHistory = preferences.getString(_storageKey);
 
     if (encodedHistory == null || encodedHistory.isEmpty) {
       return [];
@@ -62,7 +61,8 @@ class CalculationHistoryStorage {
   }
 
   Future<void> clear() async {
-    await _preferences.remove(_storageKey);
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.remove(_storageKey);
   }
 
   Future<void> _save(Iterable<CalculationHistoryItem> items) async {
@@ -70,6 +70,7 @@ class CalculationHistoryStorage {
       items.map((item) => item.toJson()).toList(),
     );
 
-    await _preferences.setString(_storageKey, encodedHistory);
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(_storageKey, encodedHistory);
   }
 }

@@ -36,11 +36,18 @@ void main() {
       Key('calculator-card-fuel'),
       Key('calculator-card-electricity'),
       Key('calculator-card-subscription'),
+      Key('calculator-card-heating'),
     ];
 
     expect(find.text('Fahrtkosten'), findsOneWidget);
     expect(find.text('Stromkosten'), findsOneWidget);
     expect(find.text('Abo-Kosten'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('calculator-card-heating')),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Heizkosten'), findsOneWidget);
 
     for (final key in cardKeys) {
       final card = find.byKey(key);

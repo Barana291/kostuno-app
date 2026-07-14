@@ -137,7 +137,36 @@ class _SubscriptionCostPageState extends State<SubscriptionCostPage> {
     await _saveSubscriptions();
   }
 
-  Future<void> _removeSubscription(int index) async {
+  Future<void> _confirmRemoveSubscription(int index) async {
+    final subscription = _subscriptions[index];
+    final shouldRemove = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('${subscription.name} wirklich löschen?'),
+        content: const Text(
+          'Das Abonnement wird dauerhaft von diesem Gerät gelöscht.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Abbrechen'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Löschen'),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldRemove != true || !mounted) {
+      return;
+    }
+
     setState(() {
       _subscriptions.removeAt(index);
     });
@@ -334,7 +363,7 @@ class _SubscriptionCostPageState extends State<SubscriptionCostPage> {
                             _subscriptions[index].monthlyCost,
                           ),
                           onDelete: () {
-                            _removeSubscription(index);
+                            _confirmRemoveSubscription(index);
                           },
                           onTap: () {
                             _editSubscription(index);

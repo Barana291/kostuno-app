@@ -150,6 +150,7 @@ class _CalculationHistoryPageState extends State<CalculationHistoryPage> {
     return switch (type) {
       CalculationType.fuel => Icons.directions_car_outlined,
       CalculationType.electricity => Icons.bolt_outlined,
+      CalculationType.heating => Icons.thermostat_outlined,
     };
   }
 
@@ -175,8 +176,7 @@ class _CalculationHistoryPageState extends State<CalculationHistoryPage> {
             ? const AppEmptyState(
                 icon: Icons.history_outlined,
                 title: 'Noch keine Berechnungen',
-                description:
-                    'Gespeicherte Fahrt- und Stromkosten erscheinen hier.',
+                description: 'Gespeicherte Berechnungen erscheinen hier.',
               )
             : ListView.separated(
                 padding: const EdgeInsets.fromLTRB(

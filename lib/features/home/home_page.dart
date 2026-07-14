@@ -4,6 +4,7 @@ import 'package:kostencheck/core/widgets/app_icon_badge.dart';
 import 'package:kostencheck/core/widgets/app_page_header.dart';
 import 'package:kostencheck/features/electricity_cost/electricity_cost_page.dart';
 import 'package:kostencheck/features/fuel_cost/fuel_cost_page.dart';
+import 'package:kostencheck/features/heating_cost/heating_cost_page.dart';
 import 'package:kostencheck/features/subscription_cost/subscription_cost_page.dart';
 
 class HomePage extends StatelessWidget {
@@ -73,6 +74,22 @@ class HomePage extends StatelessWidget {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => const SubscriptionCostPage(),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: AppSpacing.md),
+            _CalculatorCard(
+              key: const Key('calculator-card-heating'),
+              icon: Icons.thermostat_outlined,
+              title: 'Heizkosten',
+              description: 'Verbrauch, Grundpreis und Kosten pro Wohnfläche',
+              backgroundColor: Theme.of(context).colorScheme.errorContainer,
+              foregroundColor: Theme.of(context).colorScheme.onErrorContainer,
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const HeatingCostPage(),
                   ),
                 );
               },

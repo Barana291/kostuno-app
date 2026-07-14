@@ -35,5 +35,21 @@ void main() {
 
       expect(item.title, 'Stromkosten');
     });
+
+    test('Heizkosten werden mit Typ und Titel wiederhergestellt', () {
+      final original = CalculationHistoryItem(
+        id: '789',
+        type: CalculationType.heating,
+        monthlyCost: 195,
+        yearlyCost: 2340,
+        summary: '18000 kWh/Jahr · 0,12 €/kWh · 90 m²',
+        createdAt: DateTime(2026, 7, 14),
+      );
+
+      final restored = CalculationHistoryItem.fromJson(original.toJson());
+
+      expect(restored.type, CalculationType.heating);
+      expect(restored.title, 'Heizkosten');
+    });
   });
 }

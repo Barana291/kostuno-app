@@ -1,4 +1,4 @@
-enum CalculationType { fuel, electricity }
+enum CalculationType { fuel, electricity, heating }
 
 class CalculationHistoryItem {
   const CalculationHistoryItem({
@@ -21,6 +21,7 @@ class CalculationHistoryItem {
     return switch (type) {
       CalculationType.fuel => 'Fahrtkosten',
       CalculationType.electricity => 'Stromkosten',
+      CalculationType.heating => 'Heizkosten',
     };
   }
 
