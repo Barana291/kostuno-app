@@ -1,0 +1,197 @@
+import 'package:flutter/material.dart';
+import 'package:kostencheck/core/theme/app_spacing.dart';
+import 'package:kostencheck/core/widgets/app_icon_badge.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+abstract final class KostunoLinks {
+  static final Uri support = Uri(scheme: 'mailto', path: 'support@kostuno.de');
+  static final Uri website = Uri.parse('https://kostuno.de');
+  static final Uri privacy = Uri.parse('https://kostuno.de/datenschutz');
+  static final Uri imprint = Uri.parse('https://kostuno.de/impressum');
+}
+
+class AboutKostunoPage extends StatefulWidget {
+  const AboutKostunoPage({this.packageInfoLoader, this.uriLauncher, super.key});
+
+  final Future<PackageInfo> Function()? packageInfoLoader;
+  final Future<bool> Function(Uri)? uriLauncher;
+
+  @override
+  State<AboutKostunoPage> createState() => _AboutKostunoPageState();
+}
+
+class _AboutKostunoPageState extends State<AboutKostunoPage> {
+  late final Future<PackageInfo> _packageInfo;
+
+  @override
+  void initState() {
+    super.initState();
+    _packageInfo = (widget.packageInfoLoader ?? PackageInfo.fromPlatform)();
+  }
+
+  Future<void> _contactSupport() async {
+    try {
+      final launcher = widget.uriLauncher;
+      final launched = launcher == null
+          ? await launchUrl(
+              KostunoLinks.support,
+              mode: LaunchMode.externalApplication,
+            )
+          : await launcher(KostunoLinks.support);
+      if (launched || !mounted) {
+        return;
+      }
+    } catch (_) {
+      if (!mounted) {
+        return;
+      }
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('E-Mail-App konnte nicht geöffnet werden.')),
+    );
+  }
+
+  Future<void> _showLicenses() async {
+    PackageInfo? packageInfo;
+    try {
+      packageInfo = await _packageInfo;
+    } catch (_) {
+      packageInfo = null;
+    }
+    if (!mounted) {
+      return;
+    }
+    showLicensePage(
+      context: context,
+      applicationName: 'Kostuno',
+      applicationVersion: packageInfo == null
+          ? null
+          : '${packageInfo.version} (Build ${packageInfo.buildNumber})',
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Über Kostuno')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.xl,
+            AppSpacing.md,
+            AppSpacing.xl,
+            AppSpacing.section,
+          ),
+          children: [
+            _AboutHeader(packageInfo: _packageInfo),
+            const SizedBox(height: AppSpacing.section),
+            const _SectionTitle(title: 'Kontakt'),
+            const SizedBox(height: AppSpacing.sm),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const AppIconBadge(icon: Icons.mail_outline),
+              title: const Text('Support kontaktieren'),
+              subtitle: const Text('support@kostuno.de'),
+              trailing: const Icon(Icons.open_in_new),
+              onTap: _contactSupport,
+            ),
+            const SizedBox(height: AppSpacing.section),
+            const _SectionTitle(title: 'Online'),
+            const SizedBox(height: AppSpacing.sm),
+            const _UnavailableTile(
+              icon: Icons.language_outlined,
+              title: 'Website',
+            ),
+            const SizedBox(height: AppSpacing.section),
+            const _SectionTitle(title: 'Rechtliches'),
+            const SizedBox(height: AppSpacing.sm),
+            const _UnavailableTile(
+              icon: Icons.privacy_tip_outlined,
+              title: 'Datenschutzerklärung',
+            ),
+            const _UnavailableTile(
+              icon: Icons.gavel_outlined,
+              title: 'Impressum',
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.balance_outlined),
+              title: const Text('Open-Source-Lizenzen'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: _showLicenses,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AboutHeader extends StatelessWidget {
+  const _AboutHeader({required this.packageInfo});
+
+  final Future<PackageInfo> packageInfo;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Kostuno', style: Theme.of(context).textTheme.headlineSmall),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          'Kostuno hilft dir, Fahrt-, Strom-, Heiz- und Abokosten einfach '
+          'zu berechnen und zu verwalten.',
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            height: 1.45,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        FutureBuilder<PackageInfo>(
+          future: packageInfo,
+          builder: (context, snapshot) {
+            final info = snapshot.data;
+            return Text(
+              info == null
+                  ? 'Version wird geladen'
+                  : 'Version ${info.version} (Build ${info.buildNumber})',
+              style: Theme.of(context).textTheme.bodyMedium,
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _UnavailableTile extends StatelessWidget {
+  const _UnavailableTile({required this.icon, required this.title});
+
+  final IconData icon;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      enabled: false,
+      leading: Icon(icon),
+      title: Text(title),
+      subtitle: const Text('Noch nicht verfügbar'),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(title, style: Theme.of(context).textTheme.titleLarge);
+  }
+}

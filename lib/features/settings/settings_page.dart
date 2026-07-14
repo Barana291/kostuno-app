@@ -4,9 +4,9 @@ import 'package:kostencheck/core/theme/app_theme_controller.dart';
 import 'package:kostencheck/core/widgets/app_icon_badge.dart';
 import 'package:kostencheck/core/widgets/app_page_header.dart';
 import 'package:kostencheck/features/history/calculation_history_storage.dart';
+import 'package:kostencheck/features/settings/about_kostuno_page.dart';
 import 'package:kostencheck/features/subscription_cost/subscription_storage.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({this.packageInfoLoader, this.uriLauncher, super.key});
@@ -19,66 +19,7 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  static final Uri _supportUri = Uri(
-    scheme: 'mailto',
-    path: 'support@kostuno.de',
-  );
-  static final Uri _websiteUri = Uri.parse('https://kostuno.de');
-  static final Uri _privacyUri = Uri.parse('https://kostuno.de/datenschutz');
-  static final Uri _imprintUri = Uri.parse('https://kostuno.de/impressum');
-
   bool _isDeleting = false;
-  late final Future<PackageInfo> _packageInfo;
-
-  @override
-  void initState() {
-    super.initState();
-    _packageInfo = (widget.packageInfoLoader ?? PackageInfo.fromPlatform)();
-  }
-
-  Future<bool> _launchExternally(Uri uri) {
-    final customLauncher = widget.uriLauncher;
-    if (customLauncher != null) {
-      return customLauncher(uri);
-    }
-    return launchUrl(uri, mode: LaunchMode.externalApplication);
-  }
-
-  Future<void> _openUri(Uri uri) async {
-    try {
-      final launched = await _launchExternally(uri);
-      if (launched || !mounted) {
-        return;
-      }
-    } catch (_) {
-      if (!mounted) {
-        return;
-      }
-    }
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Der Link konnte nicht geöffnet werden.')),
-    );
-  }
-
-  Future<void> _showLicenses() async {
-    PackageInfo? packageInfo;
-    try {
-      packageInfo = await _packageInfo;
-    } catch (_) {
-      packageInfo = null;
-    }
-    if (!mounted) {
-      return;
-    }
-    showLicensePage(
-      context: context,
-      applicationName: 'Kostuno',
-      applicationVersion: packageInfo == null
-          ? null
-          : '${packageInfo.version} (Build ${packageInfo.buildNumber})',
-    );
-  }
 
   Future<void> _deleteAllData() async {
     final shouldDelete = await showDialog<bool>(
@@ -228,99 +169,25 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
             ),
             const SizedBox(height: AppSpacing.section),
-            const _SectionTitle(title: 'Über Kostuno'),
-            const SizedBox(height: AppSpacing.md),
             Card(
-              child: Column(
-                children: [
-                  const ListTile(
-                    contentPadding: EdgeInsets.fromLTRB(
-                      AppSpacing.lg,
-                      AppSpacing.lg,
-                      AppSpacing.lg,
-                      AppSpacing.sm,
+              child: ListTile(
+                contentPadding: const EdgeInsets.all(AppSpacing.lg),
+                leading: const AppIconBadge(icon: Icons.info_outline),
+                title: const Text('Über Kostuno'),
+                subtitle: const Text(
+                  'App-Informationen, Support und Rechtliches',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (context) => AboutKostunoPage(
+                        packageInfoLoader: widget.packageInfoLoader,
+                        uriLauncher: widget.uriLauncher,
+                      ),
                     ),
-                    leading: AppIconBadge(icon: Icons.info_outline),
-                    title: Text('Kostuno'),
-                    subtitle: Text(
-                      'Kostuno hilft dir, Fahrt-, Strom-, Heiz- und '
-                      'Abokosten einfach zu berechnen und zu verwalten.',
-                    ),
-                  ),
-                  FutureBuilder<PackageInfo>(
-                    future: _packageInfo,
-                    builder: (context, snapshot) {
-                      final info = snapshot.data;
-                      final version = info == null
-                          ? 'Version wird geladen'
-                          : 'Version ${info.version} (Build ${info.buildNumber})';
-                      return ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.lg,
-                        ),
-                        leading: const Icon(Icons.tag_outlined),
-                        title: Text(version),
-                      );
-                    },
-                  ),
-                  const ListTile(
-                    contentPadding: EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg,
-                    ),
-                    leading: Icon(Icons.alternate_email),
-                    title: Text('Support'),
-                    subtitle: Text('support@kostuno.de'),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg,
-                    ),
-                    leading: const Icon(Icons.mail_outline),
-                    title: const Text('Support kontaktieren'),
-                    trailing: const Icon(Icons.open_in_new),
-                    onTap: () => _openUri(_supportUri),
-                  ),
-                  ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg,
-                    ),
-                    leading: const Icon(Icons.language_outlined),
-                    title: const Text('Website'),
-                    trailing: const Icon(Icons.open_in_new),
-                    onTap: () => _openUri(_websiteUri),
-                  ),
-                  ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg,
-                    ),
-                    leading: const Icon(Icons.privacy_tip_outlined),
-                    title: const Text('Datenschutzerklärung'),
-                    trailing: const Icon(Icons.open_in_new),
-                    onTap: () => _openUri(_privacyUri),
-                  ),
-                  ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg,
-                    ),
-                    leading: const Icon(Icons.gavel_outlined),
-                    title: const Text('Impressum'),
-                    trailing: const Icon(Icons.open_in_new),
-                    onTap: () => _openUri(_imprintUri),
-                  ),
-                  ListTile(
-                    contentPadding: const EdgeInsets.fromLTRB(
-                      AppSpacing.lg,
-                      0,
-                      AppSpacing.lg,
-                      AppSpacing.sm,
-                    ),
-                    leading: const Icon(Icons.balance_outlined),
-                    title: const Text('Open-Source-Lizenzen'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: _showLicenses,
-                  ),
-                ],
+                  );
+                },
               ),
             ),
           ],

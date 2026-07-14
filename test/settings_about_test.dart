@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kostencheck/core/theme/app_theme.dart';
 import 'package:kostencheck/core/theme/app_theme_controller.dart';
+import 'package:kostencheck/features/settings/about_kostuno_page.dart';
 import 'package:kostencheck/features/settings/settings_page.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -41,12 +42,34 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('zeigt Beschreibung, Support und dynamische Version', (
+  Future<void> openAbout(WidgetTester tester) async {
+    await reveal(tester, 'Über Kostuno');
+    await tester.tap(find.text('Über Kostuno'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('Einstellungen zeigen nur den kompakten Über-Eintrag', (
     tester,
   ) async {
     await pumpSettings(tester);
     await reveal(tester, 'Über Kostuno');
 
+    expect(find.text('Über Kostuno'), findsOneWidget);
+    expect(
+      find.text('App-Informationen, Support und Rechtliches'),
+      findsOneWidget,
+    );
+    expect(find.text('support@kostuno.de'), findsNothing);
+    expect(find.text('Datenschutzerklärung'), findsNothing);
+  });
+
+  testWidgets('Antippen öffnet Beschreibung, Version und Support', (
+    tester,
+  ) async {
+    await pumpSettings(tester);
+    await openAbout(tester);
+
+    expect(find.byType(AboutKostunoPage), findsOneWidget);
     expect(
       find.text(
         'Kostuno hilft dir, Fahrt-, Strom-, Heiz- und Abokosten einfach '
@@ -54,47 +77,29 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('support@kostuno.de'), findsOneWidget);
     expect(find.text('Version 1.2.3 (Build 45)'), findsOneWidget);
+    expect(find.text('Support kontaktieren'), findsOneWidget);
+    expect(find.text('support@kostuno.de'), findsOneWidget);
   });
 
-  testWidgets('zeigt Datenschutz, Impressum und öffnet die Lizenzseite', (
+  testWidgets('Online- und Rechtseinträge sind vorläufig deaktiviert', (
     tester,
   ) async {
     await pumpSettings(tester);
+    await openAbout(tester);
+    await reveal(tester, 'Open-Source-Lizenzen');
 
-    await reveal(tester, 'Datenschutzerklärung');
-    expect(find.text('Impressum'), findsOneWidget);
-    expect(find.text('Open-Source-Lizenzen'), findsOneWidget);
-
-    await tester.tap(find.text('Open-Source-Lizenzen'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(LicensePage), findsOneWidget);
-    expect(find.text('Kostuno'), findsWidgets);
+    for (final title in ['Website', 'Datenschutzerklärung', 'Impressum']) {
+      final tile = tester.widget<ListTile>(
+        find.ancestor(of: find.text(title), matching: find.byType(ListTile)),
+      );
+      expect(tile.enabled, isFalse);
+      expect(tile.onTap, isNull);
+    }
+    expect(find.text('Noch nicht verfügbar'), findsNWidgets(3));
   });
 
-  testWidgets('Linkfehler zeigt eine verständliche Snackbar', (tester) async {
-    final openedUris = <Uri>[];
-    await pumpSettings(
-      tester,
-      uriLauncher: (uri) async {
-        openedUris.add(uri);
-        return false;
-      },
-    );
-
-    await reveal(tester, 'Support kontaktieren');
-    await tester.tap(find.text('Support kontaktieren'));
-    await tester.pumpAndSettle();
-
-    expect(openedUris, [Uri.parse('mailto:support@kostuno.de')]);
-    expect(find.text('Der Link konnte nicht geöffnet werden.'), findsOneWidget);
-  });
-
-  testWidgets('Datenschutz und Impressum verwenden die festgelegten URLs', (
-    tester,
-  ) async {
+  testWidgets('Support bleibt funktionsfähig', (tester) async {
     final openedUris = <Uri>[];
     await pumpSettings(
       tester,
@@ -103,16 +108,35 @@ void main() {
         return true;
       },
     );
+    await openAbout(tester);
 
-    await reveal(tester, 'Datenschutzerklärung');
-    await tester.tap(find.text('Datenschutzerklärung'));
-    await tester.pump();
-    await tester.tap(find.text('Impressum'));
+    await tester.tap(find.text('Support kontaktieren'));
     await tester.pump();
 
-    expect(openedUris, [
-      Uri.parse('https://kostuno.de/datenschutz'),
-      Uri.parse('https://kostuno.de/impressum'),
-    ]);
+    expect(openedUris, [Uri.parse('mailto:support@kostuno.de')]);
+  });
+
+  testWidgets('Open-Source-Lizenzen sind anklickbar', (tester) async {
+    await pumpSettings(tester);
+    await openAbout(tester);
+    await reveal(tester, 'Open-Source-Lizenzen');
+
+    await tester.tap(find.text('Open-Source-Lizenzen'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LicensePage), findsOneWidget);
+  });
+
+  testWidgets('Zurück führt von Über Kostuno zu den Einstellungen', (
+    tester,
+  ) async {
+    await pumpSettings(tester);
+    await openAbout(tester);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AboutKostunoPage), findsNothing);
+    expect(find.text('Einstellungen'), findsOneWidget);
   });
 }
