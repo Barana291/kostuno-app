@@ -82,6 +82,7 @@ class CalculationHistoryItem {
     required this.summary,
     required this.createdAt,
     this.inputs,
+    this.label,
   });
 
   final String id;
@@ -91,6 +92,7 @@ class CalculationHistoryItem {
   final String summary;
   final DateTime createdAt;
   final CalculationInputs? inputs;
+  final String? label;
 
   String get title {
     return switch (type) {
@@ -109,6 +111,7 @@ class CalculationHistoryItem {
       'summary': summary,
       'createdAt': createdAt.toIso8601String(),
       if (inputs != null) 'inputs': inputs!.toJson(),
+      if (label != null) 'label': label,
     };
   }
 
@@ -123,6 +126,8 @@ class CalculationHistoryItem {
     final inputs = rawInputs is Map
         ? _inputsFromJson(type, Map<String, dynamic>.from(rawInputs))
         : null;
+    final rawLabel = json['label'];
+    final trimmedLabel = rawLabel is String ? rawLabel.trim() : '';
 
     return CalculationHistoryItem(
       id: json['id'] as String? ?? '',
@@ -134,6 +139,7 @@ class CalculationHistoryItem {
           DateTime.tryParse(json['createdAt'] as String? ?? '') ??
           DateTime.now(),
       inputs: inputs,
+      label: trimmedLabel.isEmpty ? null : trimmedLabel,
     );
   }
 

@@ -87,6 +87,22 @@ void main() {
       expect(restored.type, CalculationType.electricity);
       expect(restored.title, 'Stromkosten');
       expect(restored.inputs, isNull);
+      expect(restored.label, isNull);
+    });
+
+    test('speichert und lädt eine getrimmte Bezeichnung', () {
+      final item = CalculationHistoryItem(
+        id: 'label',
+        type: CalculationType.electricity,
+        monthlyCost: 10,
+        yearlyCost: 120,
+        summary: 'Test',
+        createdAt: DateTime(2026),
+        label: '  Wäschetrockner  ',
+      );
+
+      final restored = CalculationHistoryItem.fromJson(item.toJson());
+      expect(restored.label, 'Wäschetrockner');
     });
   });
 }

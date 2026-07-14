@@ -11,9 +11,10 @@ import 'package:kostencheck/features/history/calculation_history_item.dart';
 import 'package:kostencheck/features/history/calculation_history_storage.dart';
 
 class HeatingCostPage extends StatefulWidget {
-  const HeatingCostPage({this.initialValues, super.key});
+  const HeatingCostPage({this.initialValues, this.initialLabel, super.key});
 
   final HeatingCalculationInputs? initialValues;
+  final String? initialLabel;
 
   @override
   State<HeatingCostPage> createState() => _HeatingCostPageState();
@@ -25,6 +26,7 @@ class _HeatingCostPageState extends State<HeatingCostPage> {
   late final TextEditingController _energyPriceController;
   late final TextEditingController _basePriceController;
   late final TextEditingController _livingAreaController;
+  late final TextEditingController _labelController;
   final _historyStorage = CalculationHistoryStorage();
 
   HeatingCostResult? _result;
@@ -33,6 +35,7 @@ class _HeatingCostPageState extends State<HeatingCostPage> {
   void initState() {
     super.initState();
     final values = widget.initialValues;
+    _labelController = TextEditingController(text: widget.initialLabel ?? '');
     _consumptionController = TextEditingController(
       text: values?.yearlyConsumptionKwh.toString() ?? '',
     );
@@ -53,6 +56,7 @@ class _HeatingCostPageState extends State<HeatingCostPage> {
     _energyPriceController.dispose();
     _basePriceController.dispose();
     _livingAreaController.dispose();
+    _labelController.dispose();
     super.dispose();
   }
 
@@ -122,6 +126,7 @@ class _HeatingCostPageState extends State<HeatingCostPage> {
             ? null
             : _parseNumber(livingAreaText),
       ),
+      label: _normalizedLabel,
     );
 
     try {
@@ -138,6 +143,11 @@ class _HeatingCostPageState extends State<HeatingCostPage> {
         ),
       );
     }
+  }
+
+  String? get _normalizedLabel {
+    final label = _labelController.text.trim();
+    return label.isEmpty ? null : label;
   }
 
   @override
@@ -161,6 +171,17 @@ class _HeatingCostPageState extends State<HeatingCostPage> {
                     'Ermittle deine jährlichen und monatlichen Heizkosten.',
               ),
               const SizedBox(height: AppSpacing.xxl),
+              TextFormField(
+                key: const Key('calculation-label'),
+                controller: _labelController,
+                maxLength: 40,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(
+                  labelText: 'Bezeichnung',
+                  hintText: 'Wohnung 2026',
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
               AppSectionCard(
                 title: 'Angaben zur Heizung',
                 icon: Icons.thermostat_outlined,

@@ -11,9 +11,10 @@ import 'package:kostencheck/features/history/calculation_history_item.dart';
 import 'package:kostencheck/features/history/calculation_history_storage.dart';
 
 class ElectricityCostPage extends StatefulWidget {
-  const ElectricityCostPage({this.initialValues, super.key});
+  const ElectricityCostPage({this.initialValues, this.initialLabel, super.key});
 
   final ElectricityCalculationInputs? initialValues;
+  final String? initialLabel;
 
   @override
   State<ElectricityCostPage> createState() => _ElectricityCostPageState();
@@ -26,6 +27,7 @@ class _ElectricityCostPageState extends State<ElectricityCostPage> {
   late final TextEditingController _hoursController;
   late final TextEditingController _daysController;
   late final TextEditingController _priceController;
+  late final TextEditingController _labelController;
   final CalculationHistoryStorage _historyStorage = CalculationHistoryStorage();
 
   ElectricityCostResult? _result;
@@ -34,6 +36,7 @@ class _ElectricityCostPageState extends State<ElectricityCostPage> {
   void initState() {
     super.initState();
     final values = widget.initialValues;
+    _labelController = TextEditingController(text: widget.initialLabel ?? '');
     _powerController = TextEditingController(
       text: values?.powerWatts.toString() ?? '',
     );
@@ -54,6 +57,7 @@ class _ElectricityCostPageState extends State<ElectricityCostPage> {
     _hoursController.dispose();
     _daysController.dispose();
     _priceController.dispose();
+    _labelController.dispose();
     super.dispose();
   }
 
@@ -133,6 +137,7 @@ class _ElectricityCostPageState extends State<ElectricityCostPage> {
         daysPerWeek: daysPerWeek,
         pricePerKwh: pricePerKwh,
       ),
+      label: _normalizedLabel,
     );
 
     try {
@@ -158,6 +163,11 @@ class _ElectricityCostPageState extends State<ElectricityCostPage> {
     }
   }
 
+  String? get _normalizedLabel {
+    final label = _labelController.text.trim();
+    return label.isEmpty ? null : label;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -180,6 +190,17 @@ class _ElectricityCostPageState extends State<ElectricityCostPage> {
                     'und deinem aktuellen Strompreis.',
               ),
               const SizedBox(height: AppSpacing.xxl),
+              TextFormField(
+                key: const Key('calculation-label'),
+                controller: _labelController,
+                maxLength: 40,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(
+                  labelText: 'Bezeichnung',
+                  hintText: 'Wäschetrockner',
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
               AppSectionCard(
                 title: 'Angaben zum Gerät',
                 icon: Icons.tune_rounded,

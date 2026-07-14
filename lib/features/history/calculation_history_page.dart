@@ -187,11 +187,18 @@ class _CalculationHistoryPageState extends State<CalculationHistoryPage> {
     }
 
     final page = switch (inputs) {
-      FuelCalculationInputs() => FuelCostPage(initialValues: inputs),
+      FuelCalculationInputs() => FuelCostPage(
+        initialValues: inputs,
+        initialLabel: item.label,
+      ),
       ElectricityCalculationInputs() => ElectricityCostPage(
         initialValues: inputs,
+        initialLabel: item.label,
       ),
-      HeatingCalculationInputs() => HeatingCostPage(initialValues: inputs),
+      HeatingCalculationInputs() => HeatingCostPage(
+        initialValues: inputs,
+        initialLabel: item.label,
+      ),
     };
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
   }
@@ -300,9 +307,21 @@ class _HistoryCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          item.title,
+                          item.label ?? item.title,
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
+                        if (item.label != null) ...[
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            item.title,
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                ),
+                          ),
+                        ],
                         const SizedBox(height: AppSpacing.xs),
                         Text(
                           formattedDate,

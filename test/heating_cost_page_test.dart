@@ -36,12 +36,24 @@ void main() {
     await tester.enterText(field(const Key('heating-living-area')), '90');
   }
 
+  Future<void> tapCalculate(WidgetTester tester) async {
+    tester.testTextInput.hide();
+    await tester.pumpAndSettle();
+    final button = find.text('Kosten berechnen');
+    await tester.scrollUntilVisible(
+      button,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(button);
+  }
+
   testWidgets('berechnet Kommaeingaben und zeigt alle Ergebnisse', (
     tester,
   ) async {
     await pumpHeatingPage(tester);
     await enterValidValues(tester);
-    await tester.tap(find.text('Kosten berechnen'));
+    await tapCalculate(tester);
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('Deine Heizkosten'),
@@ -67,7 +79,7 @@ void main() {
     await tester.enterText(field(const Key('heating-energy-price')), '0');
     await tester.enterText(field(const Key('heating-base-price')), '-1');
     await tester.enterText(field(const Key('heating-living-area')), '0');
-    await tester.tap(find.text('Kosten berechnen'));
+    await tapCalculate(tester);
     await tester.pump();
 
     expect(
@@ -84,7 +96,7 @@ void main() {
   ) async {
     await pumpHeatingPage(tester);
     await enterValidValues(tester);
-    await tester.tap(find.text('Kosten berechnen'));
+    await tapCalculate(tester);
     await tester.pumpAndSettle();
 
     final stored = await CalculationHistoryStorage().load();
@@ -92,6 +104,7 @@ void main() {
     expect(stored.single.title, 'Heizkosten');
     expect(stored.single.monthlyCost, 195);
     expect(stored.single.yearlyCost, 2340);
+    expect(stored.single.label, isNull);
 
     await tester.pumpWidget(
       MaterialApp(theme: AppTheme.light, home: const CalculationHistoryPage()),
@@ -100,5 +113,19 @@ void main() {
 
     expect(find.text('Heizkosten'), findsOneWidget);
     expect(find.byIcon(Icons.thermostat_outlined), findsOneWidget);
+  });
+
+  testWidgets('speichert eine getrimmte optionale Bezeichnung', (tester) async {
+    await pumpHeatingPage(tester);
+    await enterValidValues(tester);
+    await tester.enterText(
+      find.byKey(const Key('calculation-label')),
+      '  Wohnung 2026  ',
+    );
+    await tapCalculate(tester);
+    await tester.pumpAndSettle();
+
+    final stored = await CalculationHistoryStorage().load();
+    expect(stored.single.label, 'Wohnung 2026');
   });
 }

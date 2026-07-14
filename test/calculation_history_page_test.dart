@@ -27,7 +27,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  CalculationHistoryItem itemWith(CalculationInputs inputs) {
+  CalculationHistoryItem itemWith(CalculationInputs inputs, {String? label}) {
     final type = switch (inputs) {
       FuelCalculationInputs() => CalculationType.fuel,
       ElectricityCalculationInputs() => CalculationType.electricity,
@@ -41,6 +41,7 @@ void main() {
       summary: 'Originalwerte',
       createdAt: DateTime(2026, 7, 14, 12),
       inputs: inputs,
+      label: label,
     );
   }
 
@@ -67,7 +68,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(FuelCostPage), findsOneWidget);
-    expect(fieldValues(tester), ['25.0', '5.0', '7.2', '1.75']);
+    expect(fieldValues(tester), ['', '25.0', '5.0', '7.2', '1.75']);
     expect(await CalculationHistoryStorage().load(), hasLength(1));
   });
 
@@ -89,7 +90,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(ElectricityCostPage), findsOneWidget);
-    expect(fieldValues(tester), ['1000.0', '2.0', '7.0', '0.4']);
+    expect(fieldValues(tester), ['', '1000.0', '2.0', '7.0', '0.4']);
     expect(await CalculationHistoryStorage().load(), hasLength(1));
   });
 
@@ -105,13 +106,22 @@ void main() {
           monthlyBasePrice: 15,
           livingAreaSquareMeters: 90,
         ),
+        label: 'Wohnung 2026',
       ),
     );
-    await tester.tap(find.text('Heizkosten'));
+    expect(find.text('Wohnung 2026'), findsOneWidget);
+    expect(find.text('Heizkosten'), findsOneWidget);
+    await tester.tap(find.text('Wohnung 2026'));
     await tester.pumpAndSettle();
 
     expect(find.byType(HeatingCostPage), findsOneWidget);
-    expect(fieldValues(tester), ['18000.0', '0.12', '15.0', '90.0']);
+    expect(fieldValues(tester), [
+      'Wohnung 2026',
+      '18000.0',
+      '0.12',
+      '15.0',
+      '90.0',
+    ]);
     expect(await CalculationHistoryStorage().load(), hasLength(1));
   });
 
@@ -125,6 +135,7 @@ void main() {
         consumptionLitersPer100Km: 6,
         fuelPricePerLiter: 1.8,
       ),
+      label: 'Arbeitsweg',
     );
     await pumpHistory(tester, original);
     await tester.tap(find.byTooltip('Eintrag löschen'));
@@ -141,7 +152,25 @@ void main() {
     final inputs = restored.inputs as FuelCalculationInputs;
     expect(restored.id, original.id);
     expect(restored.createdAt, original.createdAt);
+    expect(restored.label, 'Arbeitsweg');
     expect(inputs.fuelPricePerLiter, 1.8);
+  });
+
+  testWidgets('Bezeichnung ist auf 40 Zeichen begrenzt', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(theme: AppTheme.light, home: const FuelCostPage()),
+    );
+    const longLabel = '123456789012345678901234567890123456789012345';
+    await tester.enterText(
+      find.byKey(const Key('calculation-label')),
+      longLabel,
+    );
+    await tester.pump();
+
+    final field = tester.widget<TextFormField>(
+      find.byKey(const Key('calculation-label')),
+    );
+    expect(field.controller!.text, hasLength(40));
   });
 
   testWidgets('gesamter Verlauf behält seinen Bestätigungsdialog', (

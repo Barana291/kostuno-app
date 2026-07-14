@@ -11,9 +11,10 @@ import 'package:kostencheck/features/history/calculation_history_item.dart';
 import 'package:kostencheck/features/history/calculation_history_storage.dart';
 
 class FuelCostPage extends StatefulWidget {
-  const FuelCostPage({this.initialValues, super.key});
+  const FuelCostPage({this.initialValues, this.initialLabel, super.key});
 
   final FuelCalculationInputs? initialValues;
+  final String? initialLabel;
 
   @override
   State<FuelCostPage> createState() => _FuelCostPageState();
@@ -26,6 +27,7 @@ class _FuelCostPageState extends State<FuelCostPage> {
   late final TextEditingController _daysController;
   late final TextEditingController _consumptionController;
   late final TextEditingController _fuelPriceController;
+  late final TextEditingController _labelController;
 
   final CalculationHistoryStorage _historyStorage = CalculationHistoryStorage();
 
@@ -35,6 +37,7 @@ class _FuelCostPageState extends State<FuelCostPage> {
   void initState() {
     super.initState();
     final values = widget.initialValues;
+    _labelController = TextEditingController(text: widget.initialLabel ?? '');
     _distanceController = TextEditingController(
       text: values?.oneWayDistanceKm.toString() ?? '',
     );
@@ -55,6 +58,7 @@ class _FuelCostPageState extends State<FuelCostPage> {
     _daysController.dispose();
     _consumptionController.dispose();
     _fuelPriceController.dispose();
+    _labelController.dispose();
     super.dispose();
   }
 
@@ -123,6 +127,7 @@ class _FuelCostPageState extends State<FuelCostPage> {
         consumptionLitersPer100Km: consumption,
         fuelPricePerLiter: fuelPrice,
       ),
+      label: _normalizedLabel,
     );
 
     try {
@@ -148,6 +153,11 @@ class _FuelCostPageState extends State<FuelCostPage> {
     }
   }
 
+  String? get _normalizedLabel {
+    final label = _labelController.text.trim();
+    return label.isEmpty ? null : label;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -170,6 +180,17 @@ class _FuelCostPageState extends State<FuelCostPage> {
                     'Fahrzeugkosten sind nicht enthalten.',
               ),
               const SizedBox(height: AppSpacing.xxl),
+              TextFormField(
+                key: const Key('calculation-label'),
+                controller: _labelController,
+                maxLength: 40,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(
+                  labelText: 'Bezeichnung',
+                  hintText: 'Arbeitsweg',
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
               AppSectionCard(
                 title: 'Angaben zur Fahrt',
                 icon: Icons.tune_rounded,
