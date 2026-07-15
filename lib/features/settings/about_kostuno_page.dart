@@ -132,6 +132,33 @@ class _AboutKostunoPageState extends State<AboutKostunoPage> {
               trailing: const Icon(Icons.chevron_right),
               onTap: _showLicenses,
             ),
+            const SizedBox(height: AppSpacing.section),
+            const _SectionTitle(title: 'Daten & Hinweise'),
+            const SizedBox(height: AppSpacing.sm),
+            const _InformationTile(
+              icon: Icons.storage_outlined,
+              title: 'Datenspeicherung',
+              paragraphs: [
+                'Berechnungen, Abonnements und Einstellungen werden lokal '
+                    'auf diesem GerÃ¤t gespeichert. Kostuno benÃ¶tigt kein '
+                    'Benutzerkonto und verwendet aktuell keine Werbung oder '
+                    'Analyse-Dienste.',
+                'Kostuno speichert diese Daten nicht automatisch in einer '
+                    'Cloud. Bei einer Deinstallation kÃ¶nnen lokal gespeicherte '
+                    'Daten verloren gehen.',
+              ],
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            const _InformationTile(
+              icon: Icons.calculate_outlined,
+              title: 'Hinweis zu Berechnungen',
+              paragraphs: [
+                'Die Ergebnisse sind unverbindliche NÃ¤herungswerte auf '
+                    'Grundlage deiner Eingaben. TatsÃ¤chliche Kosten kÃ¶nnen '
+                    'durch Tarife, Abrechnungsmodelle, Steuern, Rundungen und '
+                    'individuelle Bedingungen abweichen.',
+              ],
+            ),
           ],
         ),
       ),
@@ -208,5 +235,52 @@ class _SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Text(title, style: Theme.of(context).textTheme.titleLarge);
+  }
+}
+
+class _InformationTile extends StatelessWidget {
+  const _InformationTile({
+    required this.icon,
+    required this.title,
+    required this.paragraphs,
+  });
+
+  final IconData icon;
+  final String title;
+  final List<String> paragraphs;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final textColor = Theme.of(context).colorScheme.onSurfaceVariant;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.xs),
+          child: Icon(icon),
+        ),
+        const SizedBox(width: AppSpacing.lg),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: textTheme.titleMedium),
+              for (final paragraph in paragraphs) ...[
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  paragraph,
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: textColor,
+                    height: 1.45,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }

@@ -157,6 +157,67 @@ void main() {
     expect(find.byType(LicensePage), findsOneWidget);
   });
 
+  testWidgets('zeigt transparente Hinweise zu Daten und Berechnungen', (
+    tester,
+  ) async {
+    await pumpSettings(tester);
+    await openAbout(tester);
+    await reveal(tester, 'Daten & Hinweise');
+
+    expect(find.text('Daten & Hinweise'), findsOneWidget);
+    expect(find.text('Datenspeicherung'), findsOneWidget);
+    expect(
+      find.textContaining('werden lokal auf diesem GerÃ¤t gespeichert'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('nicht automatisch in einer Cloud'),
+      findsOneWidget,
+    );
+
+    await reveal(tester, 'Hinweis zu Berechnungen');
+    expect(find.text('Hinweis zu Berechnungen'), findsOneWidget);
+    expect(
+      find.textContaining('unverbindliche NÃ¤herungswerte'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('bleibt bei 320 dp und 250 Prozent Text ohne Overflow', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 700));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 700),
+            textScaler: TextScaler.linear(2.5),
+          ),
+          child: AboutKostunoPage(
+            packageInfoLoader: () async => PackageInfo(
+              appName: 'Kostuno',
+              packageName: 'de.kostuno.app',
+              version: '1.2.3',
+              buildNumber: '45',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final scrollable = find.byType(ListView);
+    for (var index = 0; index < 12; index++) {
+      await tester.drag(scrollable, const Offset(0, -500));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('Zurück führt von Über Kostuno zu den Einstellungen', (
     tester,
   ) async {
