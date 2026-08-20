@@ -75,6 +75,60 @@ void main() {
       expect(inputs.fuelPricePerLiter, 1.75);
     });
 
+    test('speichert alle Fahrt- und Kraftstoffangaben verlustfrei', () {
+      for (final fuelType in FuelType.values) {
+        final original = CalculationHistoryItem(
+          id: fuelType.name,
+          type: CalculationType.fuel,
+          monthlyCost: 0,
+          yearlyCost: 0,
+          summary: 'Einmalige Fahrt',
+          createdAt: DateTime(2026),
+          inputs: FuelCalculationInputs(
+            oneWayDistanceKm: 350,
+            consumptionLitersPer100Km: 7.5,
+            fuelPricePerLiter: 1.8,
+            tripType: TripType.oneTime,
+            oneTimeDirection: OneTimeTripDirection.oneWay,
+            fuelType: fuelType,
+          ),
+        );
+
+        final inputs =
+            CalculationHistoryItem.fromJson(original.toJson()).inputs
+                as FuelCalculationInputs;
+        expect(inputs.tripType, TripType.oneTime);
+        expect(inputs.oneTimeDirection, OneTimeTripDirection.oneWay);
+        expect(inputs.daysPerWeek, isNull);
+        expect(inputs.fuelType, fuelType);
+      }
+    });
+
+    test('migriert alte Fahrtdaten neutral als regelmäßige Rückfahrt', () {
+      final restored = CalculationHistoryItem.fromJson({
+        'id': 'legacy-fuel',
+        'type': 'fuel',
+        'monthlyCost': 100,
+        'yearlyCost': 1200,
+        'summary': 'Alter Arbeitsweg',
+        'createdAt': '2026-01-01T12:00:00.000',
+        'inputs': {
+          'oneWayDistanceKm': 25,
+          'daysPerWeek': 5,
+          'consumptionLitersPer100Km': 7.2,
+          'fuelPricePerLiter': 1.75,
+        },
+      });
+
+      final inputs = restored.inputs as FuelCalculationInputs;
+      expect(inputs.tripType, TripType.recurring);
+      expect(inputs.oneTimeDirection, OneTimeTripDirection.roundTrip);
+      expect(inputs.fuelType, isNull);
+      expect(inputs.daysPerWeek, 5);
+      expect(restored.monthlyCost, 100);
+      expect(restored.yearlyCost, 1200);
+    });
+
     test('lädt alte Einträge ohne Eingabedaten weiterhin', () {
       final restored = CalculationHistoryItem.fromJson({
         'id': 'legacy',

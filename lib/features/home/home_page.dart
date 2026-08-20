@@ -4,9 +4,14 @@ import 'package:kostencheck/core/theme/calculator_colors.dart';
 import 'package:kostencheck/core/widgets/app_icon_badge.dart';
 import 'package:kostencheck/features/electricity_cost/electricity_cost_page.dart';
 import 'package:kostencheck/features/fuel_cost/fuel_cost_page.dart';
+import 'package:kostencheck/features/general_cost/general_cost_page.dart';
 import 'package:kostencheck/features/heating_cost/heating_cost_page.dart';
 import 'package:kostencheck/features/home/widgets/kostuno_header.dart';
 import 'package:kostencheck/features/subscription_cost/subscription_cost_page.dart';
+import 'package:kostencheck/features/total_costs/total_costs.dart';
+import 'package:kostencheck/features/total_costs/total_costs_controller.dart';
+import 'package:kostencheck/features/total_costs/total_costs_page.dart';
+import 'package:kostencheck/core/formatters/number_formatters.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -18,6 +23,7 @@ class HomePage extends StatelessWidget {
     final electricityColors = CalculatorColors.electricity(brightness);
     final heatingColors = CalculatorColors.heating(brightness);
     final subscriptionColors = CalculatorColors.subscription(brightness);
+    final generalColors = CalculatorColors.general(brightness);
     return Scaffold(
       body: SafeArea(
         child: ListView(
@@ -29,6 +35,8 @@ class HomePage extends StatelessWidget {
           ),
           children: [
             const KostunoHeader(),
+            const SizedBox(height: AppSpacing.xxl),
+            const _TotalCostsOverview(),
             const SizedBox(height: AppSpacing.xxl),
             _CalculatorCard(
               key: const Key('calculator-card-fuel'),
@@ -95,9 +103,143 @@ class HomePage extends StatelessWidget {
                 );
               },
             ),
+            const SizedBox(height: AppSpacing.md),
+            _CalculatorCard(
+              key: const Key('calculator-card-general'),
+              icon: Icons.receipt_long_outlined,
+              badgeKey: const Key('calculator-badge-general'),
+              title: 'Sonstige Kosten',
+              description: 'Allgemeine regelmäßige oder einmalige Ausgaben',
+              backgroundColor: generalColors.background,
+              foregroundColor: generalColors.foreground,
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const GeneralCostPage(),
+                  ),
+                );
+              },
+            ),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _TotalCostsOverview extends StatelessWidget {
+  const _TotalCostsOverview();
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = TotalCostsScope.maybeOf(context);
+    if (controller == null) {
+      return const SizedBox.shrink();
+    }
+    if (controller.isLoading) {
+      return const SizedBox.shrink();
+    }
+    final totals = controller.totals;
+    return Card(
+      key: const Key('total-costs-overview'),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute<void>(builder: (_) => const TotalCostsPage())),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          child: totals.isEmpty
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Noch keine Gesamtkosten',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    const Text(
+                      'Füge gespeicherte Berechnungen zu deinen Gesamtkosten hinzu, um hier deinen Überblick zu sehen.',
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Text(
+                      'Kosten hinzufügen',
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Meine Gesamtkosten',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    Wrap(
+                      spacing: AppSpacing.lg,
+                      runSpacing: AppSpacing.md,
+                      children: [
+                        for (final period in CostPeriod.values)
+                          SizedBox(
+                            width: 130,
+                            child: _TotalValue(
+                              period: period,
+                              value: totals.forPeriod(period),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Text(
+                      'Details anzeigen',
+                      textAlign: TextAlign.end,
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TotalValue extends StatelessWidget {
+  const _TotalValue({required this.period, required this.value});
+  final CostPeriod period;
+  final double value;
+  @override
+  Widget build(BuildContext context) {
+    final isMonth = period == CostPeriod.month;
+    final label = switch (period) {
+      CostPeriod.day => 'Tag',
+      CostPeriod.week => 'Woche',
+      CostPeriod.month => 'Monat',
+      CostPeriod.year => 'Jahr',
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: Theme.of(context).textTheme.bodyMedium),
+        Text(
+          formatCurrency(value),
+          maxLines: 2,
+          style:
+              (isMonth
+                      ? Theme.of(context).textTheme.titleLarge
+                      : Theme.of(context).textTheme.titleMedium)
+                  ?.copyWith(
+                    color: isMonth
+                        ? Theme.of(context).colorScheme.primary
+                        : null,
+                    fontWeight: FontWeight.w800,
+                  ),
+        ),
+      ],
     );
   }
 }

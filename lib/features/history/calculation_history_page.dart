@@ -7,9 +7,12 @@ import 'package:kostencheck/core/widgets/app_empty_state.dart';
 import 'package:kostencheck/core/widgets/app_icon_badge.dart';
 import 'package:kostencheck/features/electricity_cost/electricity_cost_page.dart';
 import 'package:kostencheck/features/fuel_cost/fuel_cost_page.dart';
+import 'package:kostencheck/features/general_cost/general_cost_page.dart';
 import 'package:kostencheck/features/heating_cost/heating_cost_page.dart';
 import 'package:kostencheck/features/history/calculation_history_item.dart';
 import 'package:kostencheck/features/history/calculation_history_storage.dart';
+import 'package:kostencheck/features/total_costs/total_costs_controller.dart';
+import 'package:kostencheck/features/total_costs/total_costs.dart';
 
 class CalculationHistoryPage extends StatefulWidget {
   const CalculationHistoryPage({super.key});
@@ -60,6 +63,7 @@ class _CalculationHistoryPageState extends State<CalculationHistoryPage> {
   }
 
   Future<void> _removeItem(CalculationHistoryItem item) async {
+    final totalsController = TotalCostsScope.maybeOf(context);
     try {
       await _storage.remove(item.id);
 
@@ -70,6 +74,8 @@ class _CalculationHistoryPageState extends State<CalculationHistoryPage> {
       setState(() {
         _items.removeWhere((historyItem) => historyItem.id == item.id);
       });
+      await totalsController?.refresh();
+      if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -86,6 +92,7 @@ class _CalculationHistoryPageState extends State<CalculationHistoryPage> {
                       second.createdAt.compareTo(first.createdAt),
                 );
               });
+              await TotalCostsScope.maybeOf(context)?.refresh();
             },
           ),
         ),
@@ -144,6 +151,7 @@ class _CalculationHistoryPageState extends State<CalculationHistoryPage> {
       setState(() {
         _items.clear();
       });
+      await TotalCostsScope.maybeOf(context)?.refresh();
     } catch (_) {
       if (!mounted) {
         return;
@@ -155,6 +163,17 @@ class _CalculationHistoryPageState extends State<CalculationHistoryPage> {
         ),
       );
     }
+  }
+
+  Future<void> _setIncluded(CalculationHistoryItem item, bool included) async {
+    final updated = item.copyWith(includeInTotal: included);
+    await _storage.update(updated);
+    if (!mounted) return;
+    setState(() {
+      final index = _items.indexWhere((value) => value.id == item.id);
+      if (index != -1) _items[index] = updated;
+    });
+    await TotalCostsScope.maybeOf(context)?.refresh();
   }
 
   String _formatDate(DateTime date) {
@@ -171,6 +190,7 @@ class _CalculationHistoryPageState extends State<CalculationHistoryPage> {
       CalculationType.fuel => Icons.directions_car_outlined,
       CalculationType.electricity => Icons.bolt_outlined,
       CalculationType.heating => Icons.thermostat_outlined,
+      CalculationType.general => Icons.receipt_long_outlined,
     };
   }
 
@@ -197,6 +217,10 @@ class _CalculationHistoryPageState extends State<CalculationHistoryPage> {
         initialLabel: item.label,
       ),
       HeatingCalculationInputs() => HeatingCostPage(
+        initialValues: inputs,
+        initialLabel: item.label,
+      ),
+      GeneralCalculationInputs() => GeneralCostPage(
         initialValues: inputs,
         initialLabel: item.label,
       ),
@@ -241,6 +265,7 @@ class _CalculationHistoryPageState extends State<CalculationHistoryPage> {
                 },
                 itemBuilder: (context, index) {
                   final item = _items[index];
+                  final oneTimeAmount = oneTimeAmountFor(item);
 
                   return _HistoryCard(
                     item: item,
@@ -252,10 +277,17 @@ class _CalculationHistoryPageState extends State<CalculationHistoryPage> {
                     yearlyCost: number_formatters.formatCurrency(
                       item.yearlyCost,
                     ),
+                    dailyCost: number_formatters.formatCurrency(
+                      costForPeriod(item.yearlyCost, CostPeriod.day),
+                    ),
+                    oneTimeAmount: oneTimeAmount != null
+                        ? number_formatters.formatCurrency(oneTimeAmount)
+                        : null,
                     onDelete: () {
                       _removeItem(item);
                     },
                     onTap: item.inputs == null ? null : () => _openItem(item),
+                    onIncludedChanged: (value) => _setIncluded(item, value),
                   );
                 },
               ),
@@ -271,8 +303,11 @@ class _HistoryCard extends StatelessWidget {
     required this.formattedDate,
     required this.monthlyCost,
     required this.yearlyCost,
+    required this.dailyCost,
+    this.oneTimeAmount,
     required this.onDelete,
     required this.onTap,
+    required this.onIncludedChanged,
   });
 
   final CalculationHistoryItem item;
@@ -280,8 +315,11 @@ class _HistoryCard extends StatelessWidget {
   final String formattedDate;
   final String monthlyCost;
   final String yearlyCost;
+  final String dailyCost;
+  final String? oneTimeAmount;
   final VoidCallback onDelete;
   final VoidCallback? onTap;
+  final ValueChanged<bool> onIncludedChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -290,7 +328,9 @@ class _HistoryCard extends StatelessWidget {
       CalculationType.fuel => CalculatorColors.fuel(brightness),
       CalculationType.electricity => CalculatorColors.electricity(brightness),
       CalculationType.heating => CalculatorColors.heating(brightness),
+      CalculationType.general => CalculatorColors.general(brightness),
     };
+    final isOnce = isOneTimeCost(item);
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -364,8 +404,25 @@ class _HistoryCard extends StatelessWidget {
                 ),
               ),
               const Divider(height: AppSpacing.xxl),
-              _HistoryResultRow(label: 'Pro Monat', value: monthlyCost),
-              _HistoryResultRow(label: 'Pro Jahr', value: yearlyCost),
+              if (!isOnce) ...[
+                _HistoryResultRow(label: 'Pro Tag', value: dailyCost),
+                _HistoryResultRow(label: 'Pro Monat', value: monthlyCost),
+                _HistoryResultRow(label: 'Pro Jahr', value: yearlyCost),
+              ] else ...[
+                _HistoryResultRow(label: 'Betrag', value: oneTimeAmount!),
+                const _HistoryResultRow(label: 'Zeitraum', value: 'Einmalig'),
+              ],
+              const Divider(height: AppSpacing.xxl),
+              SwitchListTile(
+                key: Key('include-in-total-${item.id}'),
+                contentPadding: EdgeInsets.zero,
+                title: const Text('In Gesamtkosten berücksichtigen'),
+                subtitle: isOnce
+                    ? const Text('Einmalige Kosten werden nicht hochgerechnet')
+                    : null,
+                value: !isOnce && item.includeInTotal,
+                onChanged: isOnce ? null : onIncludedChanged,
+              ),
             ],
           ),
         ),

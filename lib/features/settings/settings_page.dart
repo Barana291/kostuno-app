@@ -4,6 +4,7 @@ import 'package:kostencheck/core/theme/app_theme_controller.dart';
 import 'package:kostencheck/core/widgets/app_icon_badge.dart';
 import 'package:kostencheck/core/widgets/app_page_header.dart';
 import 'package:kostencheck/features/history/calculation_history_storage.dart';
+import 'package:kostencheck/features/kostuno_plus/kostuno_plus_page.dart';
 import 'package:kostencheck/features/settings/about_kostuno_page.dart';
 import 'package:kostencheck/features/subscription_cost/subscription_storage.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -166,6 +167,28 @@ class _SettingsPageState extends State<SettingsPage> {
                       )
                     : const Icon(Icons.chevron_right),
                 onTap: _isDeleting ? null : _deleteAllData,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.section),
+            const _SectionTitle(title: 'Kostuno+'),
+            const SizedBox(height: AppSpacing.md),
+            Card(
+              child: ListTile(
+                key: const Key('kostuno-plus-entry'),
+                contentPadding: const EdgeInsets.all(AppSpacing.lg),
+                leading: const AppIconBadge(icon: Icons.add_circle_outline),
+                title: const Text('Kostuno+'),
+                subtitle: const Text(
+                  'Bald verfügbar · Sicherung, Export und detailliertere Auswertungen',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => KostunoPlusPage(
+                      packageInfoLoader: widget.packageInfoLoader,
+                    ),
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.section),

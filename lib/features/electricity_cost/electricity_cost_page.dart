@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:kostencheck/core/formatters/number_formatters.dart';
+import 'package:kostencheck/core/formatters/input_parsers.dart';
 import 'package:kostencheck/core/theme/app_spacing.dart';
 import 'package:kostencheck/core/widgets/app_number_field.dart';
 import 'package:kostencheck/core/widgets/app_page_header.dart';
@@ -9,6 +10,7 @@ import 'package:kostencheck/features/electricity_cost/electricity_cost_calculato
 import 'package:kostencheck/features/electricity_cost/electricity_cost_result.dart';
 import 'package:kostencheck/features/history/calculation_history_item.dart';
 import 'package:kostencheck/features/history/calculation_history_storage.dart';
+import 'package:kostencheck/features/total_costs/total_costs_controller.dart';
 
 class ElectricityCostPage extends StatefulWidget {
   const ElectricityCostPage({this.initialValues, this.initialLabel, super.key});
@@ -31,6 +33,7 @@ class _ElectricityCostPageState extends State<ElectricityCostPage> {
   final CalculationHistoryStorage _historyStorage = CalculationHistoryStorage();
 
   ElectricityCostResult? _result;
+  bool _includeInTotal = true;
 
   @override
   void initState() {
@@ -47,7 +50,11 @@ class _ElectricityCostPageState extends State<ElectricityCostPage> {
       text: values?.daysPerWeek.toString() ?? '',
     );
     _priceController = TextEditingController(
-      text: values?.pricePerKwh.toString() ?? '',
+      text: values == null
+          ? ''
+          : centsPerKwhFromEuros(
+              values.pricePerKwh,
+            ).toString().replaceAll('.', ','),
     );
   }
 
@@ -62,7 +69,7 @@ class _ElectricityCostPageState extends State<ElectricityCostPage> {
   }
 
   double? _parseNumber(String value) {
-    return double.tryParse(value.trim().replaceAll(',', '.'));
+    return parseLocalizedDouble(value);
   }
 
   String? _validatePositiveNumber(String? value) {
@@ -103,7 +110,8 @@ class _ElectricityCostPageState extends State<ElectricityCostPage> {
     final powerWatts = _parseNumber(_powerController.text)!;
     final hoursPerDay = _parseNumber(_hoursController.text)!;
     final daysPerWeek = _parseNumber(_daysController.text)!;
-    final pricePerKwh = _parseNumber(_priceController.text)!;
+    final priceInCentsPerKwh = _parseNumber(_priceController.text)!;
+    final pricePerKwh = eurosPerKwhFromCents(priceInCentsPerKwh);
 
     final result = calculateElectricityCost(
       powerWatts: powerWatts,
@@ -129,7 +137,7 @@ class _ElectricityCostPageState extends State<ElectricityCostPage> {
           '${_powerController.text.trim()} W · '
           '${_hoursController.text.trim()} Std./Tag · '
           '${_daysController.text.trim()} Tage/Woche · '
-          '${_priceController.text.trim()} €/kWh',
+          '${_priceController.text.trim()} ct/kWh',
       createdAt: now,
       inputs: ElectricityCalculationInputs(
         powerWatts: powerWatts,
@@ -138,10 +146,12 @@ class _ElectricityCostPageState extends State<ElectricityCostPage> {
         pricePerKwh: pricePerKwh,
       ),
       label: _normalizedLabel,
+      includeInTotal: _includeInTotal,
     );
 
     try {
       await _historyStorage.add(historyItem);
+      if (mounted) await TotalCostsScope.maybeOf(context)?.refresh();
 
       if (!mounted) {
         return;
@@ -209,7 +219,7 @@ class _ElectricityCostPageState extends State<ElectricityCostPage> {
                     AppNumberField(
                       controller: _powerController,
                       label: 'Leistung des Geräts',
-                      suffix: 'Watt',
+                      suffix: 'W',
                       hint: '1000',
                       validator: _validatePositiveNumber,
                     ),
@@ -217,7 +227,7 @@ class _ElectricityCostPageState extends State<ElectricityCostPage> {
                     AppNumberField(
                       controller: _hoursController,
                       label: 'Nutzung pro Tag',
-                      suffix: 'Stunden',
+                      suffix: 'Std.',
                       hint: '2',
                       validator: _validateHours,
                     ),
@@ -233,14 +243,21 @@ class _ElectricityCostPageState extends State<ElectricityCostPage> {
                     AppNumberField(
                       controller: _priceController,
                       label: 'Strompreis',
-                      suffix: '€ / kWh',
-                      hint: '0,40',
+                      suffix: 'ct/kWh',
+                      hint: '32,5',
                       validator: _validatePositiveNumber,
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: AppSpacing.xl),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('In Gesamtkosten berücksichtigen'),
+                value: _includeInTotal,
+                onChanged: (value) =>
+                    setState(() => _includeInTotal = value ?? true),
+              ),
               FilledButton.icon(
                 onPressed: _calculate,
                 icon: const Icon(Icons.calculate_outlined),

@@ -27,7 +27,7 @@ void main() {
     );
   });
 
-  testWidgets('Startseite zeigt drei vollständig anklickbare Rechner-Karten', (
+  testWidgets('Startseite zeigt alle vollständig anklickbaren Rechner-Karten', (
     tester,
   ) async {
     await tester.pumpWidget(const KostenCheckApp());
@@ -37,6 +37,7 @@ void main() {
       Key('calculator-card-electricity'),
       Key('calculator-card-heating'),
       Key('calculator-card-subscription'),
+      Key('calculator-card-general'),
     ];
 
     expect(find.text('Fahrtkosten'), findsOneWidget);
@@ -48,24 +49,31 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Heizkosten'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('calculator-card-general')),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Sonstige Kosten'), findsOneWidget);
 
     final verticalPositions = cardKeys
         .map((key) => tester.getTopLeft(find.byKey(key)).dy)
         .toList();
     expect(verticalPositions, orderedEquals([...verticalPositions]..sort()));
 
-    final badgeColors = ['fuel', 'electricity', 'heating', 'subscription'].map((
-      name,
-    ) {
-      final badge = tester.widget<DecoratedBox>(
-        find.descendant(
-          of: find.byKey(Key('calculator-badge-$name')),
-          matching: find.byType(DecoratedBox),
-        ),
-      );
-      return (badge.decoration as BoxDecoration).color;
-    }).toSet();
-    expect(badgeColors, hasLength(4));
+    final badgeColors =
+        ['fuel', 'electricity', 'heating', 'subscription', 'general'].map((
+          name,
+        ) {
+          final badge = tester.widget<DecoratedBox>(
+            find.descendant(
+              of: find.byKey(Key('calculator-badge-$name')),
+              matching: find.byType(DecoratedBox),
+            ),
+          );
+          return (badge.decoration as BoxDecoration).color;
+        }).toSet();
+    expect(badgeColors, hasLength(5));
 
     for (final key in cardKeys) {
       final card = find.byKey(key);

@@ -31,7 +31,7 @@ void main() {
 
   Future<void> enterValidValues(WidgetTester tester) async {
     await tester.enterText(field(const Key('heating-consumption')), '18000');
-    await tester.enterText(field(const Key('heating-energy-price')), '0,12');
+    await tester.enterText(field(const Key('heating-energy-price')), '12');
     await tester.enterText(field(const Key('heating-base-price')), '15');
     await tester.enterText(field(const Key('heating-living-area')), '90');
   }

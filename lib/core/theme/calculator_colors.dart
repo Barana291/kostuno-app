@@ -49,4 +49,16 @@ class CalculatorColors {
           background: const Color(0xFF413350),
           foreground: const Color(0xFFDCC2F5),
         );
+
+  static ({Color background, Color foreground}) general(
+    Brightness brightness,
+  ) => brightness == Brightness.light
+      ? (
+          background: const Color(0xFFDDEEE7),
+          foreground: const Color(0xFF245B46),
+        )
+      : (
+          background: const Color(0xFF28473B),
+          foreground: const Color(0xFFB8E2D0),
+        );
 }

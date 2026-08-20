@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:kostencheck/core/formatters/number_formatters.dart';
+import 'package:kostencheck/core/formatters/input_parsers.dart';
+import 'package:kostencheck/core/formatters/energy_price_units.dart';
 import 'package:kostencheck/core/theme/app_spacing.dart';
 import 'package:kostencheck/core/widgets/app_number_field.dart';
 import 'package:kostencheck/core/widgets/app_page_header.dart';
@@ -9,6 +11,7 @@ import 'package:kostencheck/features/heating_cost/heating_cost_calculator.dart';
 import 'package:kostencheck/features/heating_cost/heating_cost_result.dart';
 import 'package:kostencheck/features/history/calculation_history_item.dart';
 import 'package:kostencheck/features/history/calculation_history_storage.dart';
+import 'package:kostencheck/features/total_costs/total_costs_controller.dart';
 
 class HeatingCostPage extends StatefulWidget {
   const HeatingCostPage({this.initialValues, this.initialLabel, super.key});
@@ -30,6 +33,7 @@ class _HeatingCostPageState extends State<HeatingCostPage> {
   final _historyStorage = CalculationHistoryStorage();
 
   HeatingCostResult? _result;
+  bool _includeInTotal = true;
 
   @override
   void initState() {
@@ -40,7 +44,11 @@ class _HeatingCostPageState extends State<HeatingCostPage> {
       text: values?.yearlyConsumptionKwh.toString() ?? '',
     );
     _energyPriceController = TextEditingController(
-      text: values?.energyPricePerKwh.toString() ?? '',
+      text: values == null
+          ? ''
+          : centsPerKwhFromEuros(
+              values.energyPricePerKwh,
+            ).toString().replaceAll('.', ','),
     );
     _basePriceController = TextEditingController(
       text: values?.monthlyBasePrice.toString() ?? '',
@@ -61,7 +69,7 @@ class _HeatingCostPageState extends State<HeatingCostPage> {
   }
 
   double? _parseNumber(String value) {
-    return double.tryParse(value.trim().replaceAll(',', '.'));
+    return parseLocalizedDouble(value);
   }
 
   String? _validatePositiveNumber(String? value) {
@@ -93,9 +101,12 @@ class _HeatingCostPageState extends State<HeatingCostPage> {
     }
 
     final livingAreaText = _livingAreaController.text.trim();
+    final energyPricePerKwh = eurosPerKwhFromCents(
+      _parseNumber(_energyPriceController.text)!,
+    );
     final result = calculateHeatingCost(
       yearlyConsumptionKwh: _parseNumber(_consumptionController.text)!,
-      energyPricePerKwh: _parseNumber(_energyPriceController.text)!,
+      energyPricePerKwh: energyPricePerKwh,
       monthlyBasePrice: _parseNumber(_basePriceController.text)!,
       livingAreaSquareMeters: livingAreaText.isEmpty
           ? null
@@ -116,21 +127,23 @@ class _HeatingCostPageState extends State<HeatingCostPage> {
       yearlyCost: result.yearlyTotalCost,
       summary:
           '${_consumptionController.text.trim()} kWh/Jahr · '
-          '${_energyPriceController.text.trim()} €/kWh$areaSummary',
+          '${_energyPriceController.text.trim()} ct/kWh$areaSummary',
       createdAt: now,
       inputs: HeatingCalculationInputs(
         yearlyConsumptionKwh: _parseNumber(_consumptionController.text)!,
-        energyPricePerKwh: _parseNumber(_energyPriceController.text)!,
+        energyPricePerKwh: energyPricePerKwh,
         monthlyBasePrice: _parseNumber(_basePriceController.text)!,
         livingAreaSquareMeters: livingAreaText.isEmpty
             ? null
             : _parseNumber(livingAreaText),
       ),
       label: _normalizedLabel,
+      includeInTotal: _includeInTotal,
     );
 
     try {
       await _historyStorage.add(historyItem);
+      if (mounted) await TotalCostsScope.maybeOf(context)?.refresh();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Berechnung im Verlauf gespeichert.')),
@@ -200,8 +213,8 @@ class _HeatingCostPageState extends State<HeatingCostPage> {
                       key: const Key('heating-energy-price'),
                       controller: _energyPriceController,
                       label: 'Energiepreis',
-                      suffix: '€ / kWh',
-                      hint: '0,12',
+                      suffix: 'ct/kWh',
+                      hint: '12',
                       validator: _validatePositiveNumber,
                     ),
                     const SizedBox(height: AppSpacing.lg),
@@ -226,6 +239,13 @@ class _HeatingCostPageState extends State<HeatingCostPage> {
                 ),
               ),
               const SizedBox(height: AppSpacing.xl),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('In Gesamtkosten berücksichtigen'),
+                value: _includeInTotal,
+                onChanged: (value) =>
+                    setState(() => _includeInTotal = value ?? true),
+              ),
               FilledButton.icon(
                 onPressed: _calculate,
                 icon: const Icon(Icons.calculate_outlined),

@@ -167,7 +167,7 @@ void main() {
     expect(find.text('Daten & Hinweise'), findsOneWidget);
     expect(find.text('Datenspeicherung'), findsOneWidget);
     expect(
-      find.textContaining('werden lokal auf diesem GerÃ¤t gespeichert'),
+      find.textContaining('werden lokal auf diesem Gerät gespeichert'),
       findsOneWidget,
     );
     expect(
@@ -178,9 +178,18 @@ void main() {
     await reveal(tester, 'Hinweis zu Berechnungen');
     expect(find.text('Hinweis zu Berechnungen'), findsOneWidget);
     expect(
-      find.textContaining('unverbindliche NÃ¤herungswerte'),
+      find.textContaining('unverbindliche Näherungswerte'),
       findsOneWidget,
     );
+    for (final term in [
+      'Gerät',
+      'benötigt',
+      'können',
+      'Näherungswerte',
+      'Tatsächliche',
+    ]) {
+      expect(find.textContaining(term), findsWidgets);
+    }
   });
 
   testWidgets('bleibt bei 320 dp und 250 Prozent Text ohne Overflow', (

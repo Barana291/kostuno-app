@@ -140,11 +140,11 @@ class _AboutKostunoPageState extends State<AboutKostunoPage> {
               title: 'Datenspeicherung',
               paragraphs: [
                 'Berechnungen, Abonnements und Einstellungen werden lokal '
-                    'auf diesem GerÃ¤t gespeichert. Kostuno benÃ¶tigt kein '
+                    'auf diesem Gerät gespeichert. Kostuno benötigt kein '
                     'Benutzerkonto und verwendet aktuell keine Werbung oder '
                     'Analyse-Dienste.',
                 'Kostuno speichert diese Daten nicht automatisch in einer '
-                    'Cloud. Bei einer Deinstallation kÃ¶nnen lokal gespeicherte '
+                    'Cloud. Bei einer Deinstallation können lokal gespeicherte '
                     'Daten verloren gehen.',
               ],
             ),
@@ -153,8 +153,8 @@ class _AboutKostunoPageState extends State<AboutKostunoPage> {
               icon: Icons.calculate_outlined,
               title: 'Hinweis zu Berechnungen',
               paragraphs: [
-                'Die Ergebnisse sind unverbindliche NÃ¤herungswerte auf '
-                    'Grundlage deiner Eingaben. TatsÃ¤chliche Kosten kÃ¶nnen '
+                'Die Ergebnisse sind unverbindliche Näherungswerte auf '
+                    'Grundlage deiner Eingaben. Tatsächliche Kosten können '
                     'durch Tarife, Abrechnungsmodelle, Steuern, Rundungen und '
                     'individuelle Bedingungen abweichen.',
               ],

@@ -1,4 +1,12 @@
-enum CalculationType { fuel, electricity, heating }
+enum CalculationType { fuel, electricity, heating, general }
+
+enum GeneralCostPeriod { once, daily, weekly, monthly, yearly }
+
+enum TripType { recurring, oneTime }
+
+enum OneTimeTripDirection { oneWay, roundTrip }
+
+enum FuelType { diesel, superE5, superE10, superPlus, lpg, other }
 
 sealed class CalculationInputs {
   const CalculationInputs();
@@ -9,22 +17,31 @@ sealed class CalculationInputs {
 class FuelCalculationInputs extends CalculationInputs {
   const FuelCalculationInputs({
     required this.oneWayDistanceKm,
-    required this.daysPerWeek,
     required this.consumptionLitersPer100Km,
     required this.fuelPricePerLiter,
+    this.daysPerWeek,
+    this.tripType = TripType.recurring,
+    this.oneTimeDirection = OneTimeTripDirection.roundTrip,
+    this.fuelType,
   });
 
   final double oneWayDistanceKm;
-  final double daysPerWeek;
+  final double? daysPerWeek;
   final double consumptionLitersPer100Km;
   final double fuelPricePerLiter;
+  final TripType tripType;
+  final OneTimeTripDirection oneTimeDirection;
+  final FuelType? fuelType;
 
   @override
   Map<String, dynamic> toJson() => {
     'oneWayDistanceKm': oneWayDistanceKm,
-    'daysPerWeek': daysPerWeek,
+    if (daysPerWeek != null) 'daysPerWeek': daysPerWeek,
     'consumptionLitersPer100Km': consumptionLitersPer100Km,
     'fuelPricePerLiter': fuelPricePerLiter,
+    'tripType': tripType.name,
+    if (tripType == TripType.oneTime) 'oneTimeDirection': oneTimeDirection.name,
+    if (fuelType != null) 'fuelType': fuelType!.name,
   };
 }
 
@@ -73,6 +90,16 @@ class HeatingCalculationInputs extends CalculationInputs {
   };
 }
 
+class GeneralCalculationInputs extends CalculationInputs {
+  const GeneralCalculationInputs({required this.amount, required this.period});
+
+  final double amount;
+  final GeneralCostPeriod period;
+
+  @override
+  Map<String, dynamic> toJson() => {'amount': amount, 'period': period.name};
+}
+
 class CalculationHistoryItem {
   const CalculationHistoryItem({
     required this.id,
@@ -83,6 +110,7 @@ class CalculationHistoryItem {
     required this.createdAt,
     this.inputs,
     this.label,
+    this.includeInTotal = false,
   });
 
   final String id;
@@ -93,12 +121,27 @@ class CalculationHistoryItem {
   final DateTime createdAt;
   final CalculationInputs? inputs;
   final String? label;
+  final bool includeInTotal;
+
+  CalculationHistoryItem copyWith({bool? includeInTotal}) =>
+      CalculationHistoryItem(
+        id: id,
+        type: type,
+        monthlyCost: monthlyCost,
+        yearlyCost: yearlyCost,
+        summary: summary,
+        createdAt: createdAt,
+        inputs: inputs,
+        label: label,
+        includeInTotal: includeInTotal ?? this.includeInTotal,
+      );
 
   String get title {
     return switch (type) {
       CalculationType.fuel => 'Fahrtkosten',
       CalculationType.electricity => 'Stromkosten',
       CalculationType.heating => 'Heizkosten',
+      CalculationType.general => 'Sonstige Kosten',
     };
   }
 
@@ -112,6 +155,7 @@ class CalculationHistoryItem {
       'createdAt': createdAt.toIso8601String(),
       if (inputs != null) 'inputs': inputs!.toJson(),
       if (label != null) 'label': label,
+      'includeInTotal': includeInTotal,
     };
   }
 
@@ -140,6 +184,7 @@ class CalculationHistoryItem {
           DateTime.now(),
       inputs: inputs,
       label: trimmedLabel.isEmpty ? null : trimmedLabel,
+      includeInTotal: json['includeInTotal'] == true,
     );
   }
 
@@ -150,20 +195,7 @@ class CalculationHistoryItem {
     double? number(String key) => (json[key] as num?)?.toDouble();
 
     return switch (type) {
-      CalculationType.fuel => switch ((
-        number('oneWayDistanceKm'),
-        number('daysPerWeek'),
-        number('consumptionLitersPer100Km'),
-        number('fuelPricePerLiter'),
-      )) {
-        (final a?, final b?, final c?, final d?) => FuelCalculationInputs(
-          oneWayDistanceKm: a,
-          daysPerWeek: b,
-          consumptionLitersPer100Km: c,
-          fuelPricePerLiter: d,
-        ),
-        _ => null,
-      },
+      CalculationType.fuel => _fuelInputsFromJson(json),
       CalculationType.electricity => switch ((
         number('powerWatts'),
         number('hoursPerDay'),
@@ -192,6 +224,52 @@ class CalculationHistoryItem {
         ),
         _ => null,
       },
+      CalculationType.general => switch (number('amount')) {
+        final amount? => GeneralCalculationInputs(
+          amount: amount,
+          period: GeneralCostPeriod.values.firstWhere(
+            (period) => period.name == json['period'],
+            orElse: () => GeneralCostPeriod.once,
+          ),
+        ),
+        _ => null,
+      },
     };
+  }
+
+  static FuelCalculationInputs? _fuelInputsFromJson(Map<String, dynamic> json) {
+    double? number(String key) => (json[key] as num?)?.toDouble();
+    final distance = number('oneWayDistanceKm');
+    final consumption = number('consumptionLitersPer100Km');
+    final price = number('fuelPricePerLiter');
+    if (distance == null || consumption == null || price == null) return null;
+
+    final tripType = TripType.values.firstWhere(
+      (type) => type.name == json['tripType'],
+      orElse: () => TripType.recurring,
+    );
+    final days = number('daysPerWeek');
+    if (tripType == TripType.recurring && days == null) return null;
+
+    FuelType? fuelType;
+    final fuelTypeName = json['fuelType'];
+    if (fuelTypeName is String) {
+      for (final type in FuelType.values) {
+        if (type.name == fuelTypeName) fuelType = type;
+      }
+    }
+
+    return FuelCalculationInputs(
+      oneWayDistanceKm: distance,
+      daysPerWeek: days,
+      consumptionLitersPer100Km: consumption,
+      fuelPricePerLiter: price,
+      tripType: tripType,
+      oneTimeDirection: OneTimeTripDirection.values.firstWhere(
+        (direction) => direction.name == json['oneTimeDirection'],
+        orElse: () => OneTimeTripDirection.roundTrip,
+      ),
+      fuelType: fuelType,
+    );
   }
 }

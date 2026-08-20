@@ -1,5 +1,45 @@
 import 'package:kostencheck/features/fuel_cost/fuel_cost_result.dart';
 
+FuelForDistanceResult calculateFuelForDistance({
+  required double distanceKm,
+  required double consumptionLitersPer100Km,
+  required double fuelPricePerLiter,
+}) {
+  if (!distanceKm.isFinite || distanceKm <= 0) {
+    throw ArgumentError('Die Entfernung muss größer als 0 sein.');
+  }
+  if (!consumptionLitersPer100Km.isFinite || consumptionLitersPer100Km <= 0) {
+    throw ArgumentError('Der Verbrauch muss größer als 0 sein.');
+  }
+  if (!fuelPricePerLiter.isFinite || fuelPricePerLiter <= 0) {
+    throw ArgumentError('Der Kraftstoffpreis muss größer als 0 sein.');
+  }
+  final fuelNeededLiters = distanceKm * consumptionLitersPer100Km / 100;
+  return FuelForDistanceResult(
+    fuelNeededLiters: fuelNeededLiters,
+    cost: fuelNeededLiters * fuelPricePerLiter,
+  );
+}
+
+OneTimeFuelCostResult calculateOneTimeFuelCost({
+  required double oneWayDistanceKm,
+  required bool roundTrip,
+  required double consumptionLitersPer100Km,
+  required double fuelPricePerLiter,
+}) {
+  final totalDistanceKm = oneWayDistanceKm * (roundTrip ? 2 : 1);
+  final usage = calculateFuelForDistance(
+    distanceKm: totalDistanceKm,
+    consumptionLitersPer100Km: consumptionLitersPer100Km,
+    fuelPricePerLiter: fuelPricePerLiter,
+  );
+  return OneTimeFuelCostResult(
+    totalDistanceKm: totalDistanceKm,
+    fuelNeededLiters: usage.fuelNeededLiters,
+    totalCost: usage.cost,
+  );
+}
+
 FuelCostResult calculateFuelCost({
   required double oneWayDistanceKm,
   required double daysPerWeek,
@@ -26,11 +66,14 @@ FuelCostResult calculateFuelCost({
   final weeklyDistanceKm = dailyDistanceKm * daysPerWeek;
   final yearlyDistanceKm = weeklyDistanceKm * 52;
 
-  final costPerKm = consumptionLitersPer100Km / 100 * fuelPricePerLiter;
-
-  final costPerDay = dailyDistanceKm * costPerKm;
-  final weeklyCost = weeklyDistanceKm * costPerKm;
-  final yearlyCost = yearlyDistanceKm * costPerKm;
+  final dailyUsage = calculateFuelForDistance(
+    distanceKm: dailyDistanceKm,
+    consumptionLitersPer100Km: consumptionLitersPer100Km,
+    fuelPricePerLiter: fuelPricePerLiter,
+  );
+  final costPerDay = dailyUsage.cost;
+  final weeklyCost = costPerDay * daysPerWeek;
+  final yearlyCost = weeklyCost * 52;
   final monthlyCost = yearlyCost / 12;
 
   return FuelCostResult(

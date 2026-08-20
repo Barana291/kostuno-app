@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:kostencheck/core/theme/app_spacing.dart';
-import 'package:kostencheck/core/theme/calculator_colors.dart';
 
 class KostunoHeader extends StatelessWidget {
   const KostunoHeader({super.key});
@@ -13,7 +12,6 @@ class KostunoHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final betaColors = CalculatorColors.electricity(theme.brightness);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -39,16 +37,6 @@ class KostunoHeader extends StatelessWidget {
                             : darkWordmarkAsset,
                       ),
                     ),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Padding(
-                  padding: const EdgeInsets.only(top: 2, right: 2),
-                  child: _BetaChip(
-                    backgroundColor: betaColors.background,
-                    foregroundColor: theme.brightness == Brightness.light
-                        ? theme.colorScheme.primary
-                        : betaColors.foreground,
                   ),
                 ),
               ],
@@ -90,42 +78,6 @@ class _Wordmark extends StatelessWidget {
       height: _height,
       fit: BoxFit.contain,
       filterQuality: FilterQuality.high,
-    );
-  }
-}
-
-class _BetaChip extends StatelessWidget {
-  const _BetaChip({
-    required this.backgroundColor,
-    required this.foregroundColor,
-  });
-
-  final Color backgroundColor;
-  final Color foregroundColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      key: const Key('kostuno-beta-chip'),
-      height: 18,
-      padding: const EdgeInsets.symmetric(horizontal: 5),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(9),
-      ),
-      child: Text(
-        'Beta',
-        maxLines: 1,
-        textScaler: TextScaler.noScaling,
-        style: TextStyle(
-          color: foregroundColor,
-          fontSize: 9,
-          height: 1,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.15,
-        ),
-      ),
     );
   }
 }

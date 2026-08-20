@@ -1,4 +1,5 @@
 import 'package:kostencheck/features/electricity_cost/electricity_cost_result.dart';
+export 'package:kostencheck/core/formatters/energy_price_units.dart';
 
 ElectricityCostResult calculateElectricityCost({
   required double powerWatts,

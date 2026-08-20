@@ -37,6 +37,7 @@ void main() {
       FuelCalculationInputs() => CalculationType.fuel,
       ElectricityCalculationInputs() => CalculationType.electricity,
       HeatingCalculationInputs() => CalculationType.heating,
+      GeneralCalculationInputs() => CalculationType.general,
     };
     return CalculationHistoryItem(
       id: id,
@@ -95,7 +96,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(ElectricityCostPage), findsOneWidget);
-    expect(fieldValues(tester), ['', '1000.0', '2.0', '7.0', '0.4']);
+    expect(fieldValues(tester), ['', '1000.0', '2.0', '7.0', '40,0']);
     expect(await CalculationHistoryStorage().load(), hasLength(1));
   });
 
@@ -123,7 +124,7 @@ void main() {
     expect(fieldValues(tester), [
       'Wohnung 2026',
       '18000.0',
-      '0.12',
+      '12,0',
       '15.0',
       '90.0',
     ]);

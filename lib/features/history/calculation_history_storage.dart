@@ -60,6 +60,17 @@ class CalculationHistoryStorage {
     await _save(items);
   }
 
+  Future<void> update(CalculationHistoryItem updatedItem) async {
+    final items = await load();
+    final index = items.indexWhere((item) => item.id == updatedItem.id);
+    if (index == -1) return;
+    items[index] = updatedItem;
+    await _save(items);
+  }
+
+  Future<void> replaceAll(Iterable<CalculationHistoryItem> items) =>
+      _save(items.take(_maximumItems));
+
   Future<void> clear() async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.remove(_storageKey);

@@ -13,3 +13,25 @@ class FuelCostResult {
   final double yearlyCost;
   final double yearlyDistanceKm;
 }
+
+class OneTimeFuelCostResult {
+  const OneTimeFuelCostResult({
+    required this.totalDistanceKm,
+    required this.fuelNeededLiters,
+    required this.totalCost,
+  });
+
+  final double totalDistanceKm;
+  final double fuelNeededLiters;
+  final double totalCost;
+}
+
+class FuelForDistanceResult {
+  const FuelForDistanceResult({
+    required this.fuelNeededLiters,
+    required this.cost,
+  });
+
+  final double fuelNeededLiters;
+  final double cost;
+}

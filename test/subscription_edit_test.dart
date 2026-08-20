@@ -65,6 +65,21 @@ void main() {
     expect(find.text('Speichern'), findsOneWidget);
   });
 
+  testWidgets('zeigt keine aggregierte Abo-Gesamtsumme mehr', (tester) async {
+    await pumpPage(tester);
+
+    expect(find.text('Gesamtkosten'), findsNothing);
+    expect(find.text('In fünf Jahren'), findsNothing);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('subscription-card-0')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byKey(const Key('subscription-card-0')), findsOneWidget);
+    expect(find.textContaining('13,99'), findsWidgets);
+    expect(find.text('In Gesamtkosten berücksichtigen'), findsOneWidget);
+  });
+
   testWidgets('zeigt die vorhandenen Werte vorausgefüllt', (tester) async {
     await pumpPage(tester);
     await openEditor(tester);

@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:kostencheck/core/formatters/number_formatters.dart';
+import 'package:kostencheck/core/formatters/input_parsers.dart';
 import 'package:kostencheck/core/theme/app_spacing.dart';
 import 'package:kostencheck/core/widgets/app_empty_state.dart';
 import 'package:kostencheck/core/widgets/app_icon_badge.dart';
 import 'package:kostencheck/core/widgets/app_page_header.dart';
+import 'package:kostencheck/core/widgets/app_number_field.dart';
 import 'package:kostencheck/core/widgets/app_section_card.dart';
-import 'package:kostencheck/core/widgets/cost_summary_card.dart';
-import 'package:kostencheck/features/subscription_cost/subscription_cost_calculator.dart';
 import 'package:kostencheck/features/subscription_cost/subscription_item.dart';
 import 'package:kostencheck/features/subscription_cost/subscription_storage.dart';
+import 'package:kostencheck/features/total_costs/total_costs_controller.dart';
 
 class SubscriptionCostPage extends StatefulWidget {
   const SubscriptionCostPage({super.key});
@@ -92,7 +93,7 @@ class _SubscriptionCostPageState extends State<SubscriptionCostPage> {
   }
 
   double? _parseNumber(String value) {
-    return double.tryParse(value.trim().replaceAll(',', '.'));
+    return parseLocalizedDouble(value);
   }
 
   String? _validateName(String? value) {
@@ -122,6 +123,7 @@ class _SubscriptionCostPageState extends State<SubscriptionCostPage> {
       name: _nameController.text.trim(),
       amount: _parseNumber(_amountController.text)!,
       billingCycle: _selectedCycle,
+      includeInTotal: true,
     );
 
     setState(() {
@@ -135,6 +137,7 @@ class _SubscriptionCostPageState extends State<SubscriptionCostPage> {
     FocusScope.of(context).unfocus();
 
     await _saveSubscriptions();
+    if (mounted) await TotalCostsScope.maybeOf(context)?.refresh();
   }
 
   Future<void> _confirmRemoveSubscription(int index) async {
@@ -172,6 +175,7 @@ class _SubscriptionCostPageState extends State<SubscriptionCostPage> {
     });
 
     await _saveSubscriptions();
+    if (mounted) await TotalCostsScope.maybeOf(context)?.refresh();
   }
 
   Future<void> _editSubscription(int index) async {
@@ -196,6 +200,7 @@ class _SubscriptionCostPageState extends State<SubscriptionCostPage> {
     });
 
     await _saveSubscriptions();
+    if (mounted) await TotalCostsScope.maybeOf(context)?.refresh();
   }
 
   String _billingCycleLabel(BillingCycle cycle) {
@@ -207,8 +212,6 @@ class _SubscriptionCostPageState extends State<SubscriptionCostPage> {
 
   @override
   Widget build(BuildContext context) {
-    final result = calculateSubscriptionCosts(_subscriptions);
-
     return Scaffold(
       appBar: AppBar(title: const Text('Abo-Kosten')),
       body: SafeArea(
@@ -225,8 +228,7 @@ class _SubscriptionCostPageState extends State<SubscriptionCostPage> {
                   const AppPageHeader(
                     title: 'Abos im Blick behalten',
                     description:
-                        'Erfasse deine laufenden Abonnements und sieh die '
-                        'Gesamtkosten auf einen Blick.',
+                        'Erfasse und verwalte deine laufenden Abonnements.',
                   ),
                   const SizedBox(height: AppSpacing.xxl),
                   AppSectionCard(
@@ -255,7 +257,11 @@ class _SubscriptionCostPageState extends State<SubscriptionCostPage> {
                             ),
                             decoration: const InputDecoration(
                               labelText: 'Preis',
-                              suffixText: '€',
+                              suffixIcon: AppInputUnit('€'),
+                              suffixIconConstraints: BoxConstraints(
+                                minWidth: 0,
+                                minHeight: 0,
+                              ),
                               hintText: '13,99',
                             ),
                           ),
@@ -295,28 +301,6 @@ class _SubscriptionCostPageState extends State<SubscriptionCostPage> {
                       ),
                     ),
                   ),
-                  if (_subscriptions.isNotEmpty) ...[
-                    const SizedBox(height: AppSpacing.xxl),
-                    CostSummaryCard(
-                      title: 'Gesamtkosten',
-                      primaryItems: [
-                        CostSummaryItem(
-                          label: 'Pro Monat',
-                          value: formatCurrency(result.monthlyCost),
-                        ),
-                        CostSummaryItem(
-                          label: 'Pro Jahr',
-                          value: formatCurrency(result.yearlyCost),
-                        ),
-                      ],
-                      secondaryItems: [
-                        CostSummaryItem(
-                          label: 'In fünf Jahren',
-                          value: formatCurrency(result.fiveYearCost),
-                        ),
-                      ],
-                    ),
-                  ],
                   const SizedBox(height: AppSpacing.section),
                   Row(
                     children: [
@@ -367,6 +351,19 @@ class _SubscriptionCostPageState extends State<SubscriptionCostPage> {
                           },
                           onTap: () {
                             _editSubscription(index);
+                          },
+                          onIncludedChanged: (value) async {
+                            final totalsController = TotalCostsScope.maybeOf(
+                              context,
+                            );
+                            setState(() {
+                              _subscriptions[index] = _subscriptions[index]
+                                  .copyWith(includeInTotal: value);
+                            });
+                            await _saveSubscriptions();
+                            if (mounted) {
+                              await totalsController?.refresh();
+                            }
                           },
                         ),
                       ),
@@ -428,6 +425,7 @@ class _EditSubscriptionDialogState extends State<_EditSubscriptionDialog> {
         name: _nameController.text.trim(),
         amount: widget.parseNumber(_amountController.text)!,
         billingCycle: _billingCycle,
+        includeInTotal: widget.subscription.includeInTotal,
       ),
     );
   }
@@ -460,7 +458,11 @@ class _EditSubscriptionDialogState extends State<_EditSubscriptionDialog> {
                 ),
                 decoration: const InputDecoration(
                   labelText: 'Preis',
-                  suffixText: '€',
+                  suffixIcon: AppInputUnit('€'),
+                  suffixIconConstraints: BoxConstraints(
+                    minWidth: 0,
+                    minHeight: 0,
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
@@ -510,6 +512,7 @@ class _SubscriptionCard extends StatelessWidget {
     required this.monthlyEquivalent,
     required this.onDelete,
     required this.onTap,
+    required this.onIncludedChanged,
   });
 
   final SubscriptionItem subscription;
@@ -518,37 +521,49 @@ class _SubscriptionCard extends StatelessWidget {
   final String monthlyEquivalent;
   final VoidCallback onDelete;
   final VoidCallback onTap;
+  final ValueChanged<bool> onIncludedChanged;
 
   @override
   Widget build(BuildContext context) {
     final isYearly = subscription.billingCycle == BillingCycle.yearly;
 
     return Card(
-      child: ListTile(
-        onTap: onTap,
-        contentPadding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          AppSpacing.sm,
-          AppSpacing.sm,
-          AppSpacing.sm,
-        ),
-        leading: const AppIconBadge(icon: Icons.subscriptions_outlined),
-        title: Text(
-          subscription.name,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        subtitle: Text(
-          isYearly
-              ? '$formattedAmount jährlich · '
-                    '$monthlyEquivalent pro Monat'
-              : '$formattedAmount $billingCycleLabel',
-        ),
-        trailing: IconButton(
-          tooltip: 'Abo entfernen',
-          onPressed: onDelete,
-          color: Theme.of(context).colorScheme.error,
-          icon: const Icon(Icons.delete_outline_rounded),
-        ),
+      child: Column(
+        children: [
+          ListTile(
+            onTap: onTap,
+            contentPadding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.sm,
+              AppSpacing.sm,
+              AppSpacing.sm,
+            ),
+            leading: const AppIconBadge(icon: Icons.subscriptions_outlined),
+            title: Text(
+              subscription.name,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            subtitle: Text(
+              isYearly
+                  ? '$formattedAmount jährlich · '
+                        '$monthlyEquivalent pro Monat'
+                  : '$formattedAmount $billingCycleLabel',
+            ),
+            trailing: IconButton(
+              tooltip: 'Abo entfernen',
+              onPressed: onDelete,
+              color: Theme.of(context).colorScheme.error,
+              icon: const Icon(Icons.delete_outline_rounded),
+            ),
+          ),
+          const Divider(height: 1),
+          SwitchListTile(
+            key: Key('include-subscription-${subscription.name}'),
+            title: const Text('In Gesamtkosten berücksichtigen'),
+            value: subscription.includeInTotal,
+            onChanged: onIncludedChanged,
+          ),
+        ],
       ),
     );
   }
